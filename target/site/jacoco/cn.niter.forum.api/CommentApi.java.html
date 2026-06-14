@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommentApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.api</a> &gt; <span class="el_source">CommentApi.java</span></div><h1>CommentApi.java</h1><pre class="source lang-java linenums">package cn.niter.forum.api;
+
+import cn.niter.forum.constant.PageConstant;
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.dto.CommentDTO;
+import cn.niter.forum.dto.CommentQueryDTO;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.enums.CommentTypeEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.provider.BaiduCloudProvider;
+import cn.niter.forum.service.CommentService;
+import cn.niter.forum.vo.CommentInsertVO;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+import java.util.List;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/6/5 17:21
+ * @site niter.cn
+ */
+
+@Controller
+@RequestMapping(&quot;/api/comment&quot;)
+@Api(tags={&quot;评论接口&quot;})
+<span class="fc" id="L38">public class CommentApi {</span>
+
+
+    @Autowired
+    private CommentService commentService;
+    @Autowired
+    private BaiduCloudProvider baiduCloudProvider;
+    @Autowired
+    private IpLimitCache ipLimitCache;
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;新增评论&quot;,notes = &quot;只有当用户登录后才能访问此接口，否则会返回401错误&quot;)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = &quot;commentInsertVO&quot;, value = &quot;评论基本信息&quot;, dataType = &quot;CommentInsertVO&quot;)
+    })
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/insert&quot;, method = RequestMethod.POST)
+    public Object insert(@RequestBody @Valid CommentInsertVO commentInsertVO,//@RequestBody接受json格式的数据
+                         HttpServletRequest request
+                         //     , BindingResult results
+    ) {
+<span class="fc" id="L59">        UserDTO userDTO = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="pc bpc" id="L60" title="3 of 4 branches missed.">        if(commentInsertVO.getType()==1&amp;&amp;(!commentInsertVO.getToken().equals(ipLimitCache.getInterval(commentInsertVO.getIp())))){</span>
+<span class="nc" id="L61">            return ResultDTO.errorOf(CustomizeErrorCode.TOKEN_ERROR);</span>
+        }
+<span class="fc" id="L63">        ResultDTO resultDTO = baiduCloudProvider.getTextCensorReult(commentInsertVO.getContent());</span>
+<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if(resultDTO.getCode()!=1){</span>
+<span class="nc" id="L65">            return resultDTO;</span>
+        }
+<span class="fc" id="L67">        CommentDTO commentDTO = new CommentDTO();</span>
+<span class="fc" id="L68">        BeanUtils.copyProperties(commentInsertVO,commentDTO);</span>
+<span class="fc" id="L69">        commentDTO.setGmtCreate(System.currentTimeMillis());</span>
+<span class="fc" id="L70">        commentDTO.setGmtModified(commentDTO.getGmtCreate());</span>
+<span class="fc" id="L71">        commentDTO.setCommentator(userDTO.getId());</span>
+<span class="fc" id="L72">        commentService.insert(commentDTO,userDTO);</span>
+<span class="fc" id="L73">        return ResultDTO.okOf(&quot;回复成功！&quot;);</span>
+    }
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;删除评论&quot;,notes = &quot;只有当作者和管理登录后才能访问此接口&quot;)
+    @DeleteMapping(&quot;/delete&quot;)
+    @ResponseBody
+    public Object deleteByIdAndType(HttpServletRequest request,
+                                                @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id
+            , @RequestParam(name = &quot;type&quot;,defaultValue = &quot;0&quot;) Integer type ) {
+
+<span class="nc" id="L84">        UserDTO userDTO = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L85" title="All 8 branches missed.">        if(id==null||id==0||type==null||type==0) {</span>
+<span class="nc" id="L86">                 return ResultDTO.errorOf(&quot;访问异常&quot;);</span>
+        }
+        else {
+<span class="nc" id="L89">            int c = commentService.deleteByIdAndType(userDTO,id,type);</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            if(c==0) {</span>
+<span class="nc" id="L91">                return ResultDTO.errorOf(&quot;哎呀，该评论已删除或您无权删除！&quot;);</span>
+            }
+            else {
+<span class="nc" id="L94">                return ResultDTO.okOf(&quot;恭喜您，成功删除&quot;+c+&quot;条评论及子评论！&quot;);</span>
+            }
+        }
+        //return map;
+    }
+
+    @ApiOperation(value = &quot;查询子评论&quot;,notes = &quot;根据目标id一次性获取全部子评论。此为历史遗留接口，正式环境请使用以下接口&quot;)
+    @ResponseBody
+    @GetMapping(value = &quot;/list/{id}&quot;)
+    public ResultDTO&lt;List&lt;CommentDTO&gt;&gt; comments(@PathVariable(name = &quot;id&quot;) Long id) {
+        //List&lt;CommentDTO&gt; commentDTOS = commentService.listByTargetId(id, CommentTypeEnum.COMMENT);
+<span class="nc" id="L105">        return ResultDTO.okOf(commentService.listByTargetId(id, CommentTypeEnum.COMMENT));</span>
+    }
+
+
+    @ApiOperation(value = &quot;查询评论&quot;,notes = &quot;根据查询条件来获取评论&quot;)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = &quot;id&quot;, value = &quot;评论id&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = &quot;parent_id&quot;, value = &quot;评论目标id&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = &quot;type&quot;, value = &quot;评论类型&quot;,dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = &quot;commentator&quot;, value = &quot;评论者&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_NUM, value = &quot;分页页码&quot;, defaultValue = PageConstant.PAGE_NUM_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_SIZE, value = &quot;分页大小，不得超过20&quot;, defaultValue = PageConstant.PAGE_SIZE_DEFAULT, dataType = &quot;Integer&quot;)
+            //,@ApiImplicitParam(name = PageConstant.PAGE_OFFSET, value = &quot;偏移量&quot;, defaultValue = PageConstant.PAGE_OFFSET_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.SORT, value = &quot;排序字段&quot;, defaultValue = PageConstant.PAGE_SORT_DEFAULT, dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = PageConstant.ORDER, value = &quot;排序方向&quot;, defaultValue = PageConstant.PAGE_ORDER_DEFAULT, dataType = &quot;String&quot;)
+    })
+    @ResponseBody
+    @GetMapping(value = &quot;/list&quot;)
+    public Object commentList(
+            @RequestParam(value = &quot;id&quot;, required = false) Long id
+            ,@RequestParam(value = &quot;parent_id&quot;, required = false) Long parentId
+            ,@RequestParam(value = &quot;type&quot;, required = false) Integer type
+            ,@RequestParam(value = &quot;commentator&quot;, required = false) Long commentator
+            ,@RequestParam(value = PageConstant.PAGE_NUM, required = false, defaultValue = PageConstant.PAGE_NUM_DEFAULT) Integer page
+            ,@RequestParam(value = PageConstant.PAGE_SIZE, required = false, defaultValue = PageConstant.PAGE_SIZE_DEFAULT) Integer size
+            //,@RequestParam(value = PageConstant.PAGE_OFFSET, required = false, defaultValue = PageConstant.PAGE_OFFSET_DEFAULT) Integer offset
+            ,@RequestParam(value = PageConstant.SORT, required = false, defaultValue = PageConstant.PAGE_SORT_DEFAULT) String sort
+            ,@RequestParam(value = PageConstant.ORDER, required = false, defaultValue = PageConstant.PAGE_ORDER_DEFAULT) String order
+    ) {
+
+<span class="nc" id="L135">        CommentQueryDTO commentQueryDTO = new CommentQueryDTO();</span>
+<span class="nc" id="L136">        commentQueryDTO.setPage(page);</span>
+        //commentQueryDTO.setOffset(offset);
+<span class="nc" id="L138">        commentQueryDTO.setCommentator(commentator);</span>
+<span class="nc" id="L139">        commentQueryDTO.setId(id);</span>
+<span class="nc" id="L140">        commentQueryDTO.setParentId(parentId);</span>
+<span class="nc" id="L141">        commentQueryDTO.setSize(size);</span>
+<span class="nc" id="L142">        commentQueryDTO.setType(type);</span>
+<span class="nc" id="L143">        commentQueryDTO.setSort(sort);</span>
+<span class="nc" id="L144">        commentQueryDTO.setOrder(order);</span>
+        //BeanUtils.copyProperties(commentQueryVO,commentQueryDTO);
+<span class="nc" id="L146">        commentQueryDTO.convert();</span>
+        //PaginationDTO paginationDTO = commentService.listByCommentQueryDTO(commentQueryDTO);
+<span class="nc" id="L148">        return ResultDTO.okOf(commentService.list(commentQueryDTO));</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

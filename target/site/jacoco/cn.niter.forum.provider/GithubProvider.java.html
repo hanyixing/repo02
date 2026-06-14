@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GithubProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">GithubProvider.java</span></div><h1>GithubProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+import cn.niter.forum.dto.AccessTokenDTO;
+import cn.niter.forum.dto.GithubUser;
+import com.alibaba.fastjson.JSON;
+import okhttp3.*;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+
+@Component
+<span class="nc" id="L12">public class GithubProvider {</span>
+
+    public String getAccessToken(AccessTokenDTO accessTokenDTO) {
+<span class="nc" id="L15">        MediaType mediaType = MediaType.get(&quot;application/json; charset=utf-8&quot;);</span>
+<span class="nc" id="L16">        OkHttpClient client = new OkHttpClient();</span>
+
+<span class="nc" id="L18">        RequestBody body = RequestBody.create(mediaType, JSON.toJSONString(accessTokenDTO));</span>
+<span class="nc" id="L19">        Request request = new Request.Builder()</span>
+<span class="nc" id="L20">                .url(&quot;https://github.com/login/oauth/access_token&quot;)</span>
+<span class="nc" id="L21">                .post(body)</span>
+<span class="nc" id="L22">                .build();</span>
+<span class="nc" id="L23">        try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc" id="L24">            String string = response.body().string();</span>
+<span class="nc" id="L25">            String token = string.split(&quot;&amp;&quot;)[0].split(&quot;=&quot;)[1];</span>
+<span class="nc" id="L26">            return token;</span>
+<span class="nc" id="L27">        } catch (Exception e) {</span>
+<span class="nc" id="L28">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L30">        return null;</span>
+    }
+
+
+    public GithubUser getUser(String accessToken) {
+<span class="nc" id="L35">        OkHttpClient client = new OkHttpClient();</span>
+        /*
+        *使用参数的方式明文传输，并不推荐，即将被Github废弃
+        Request request = new Request.Builder()
+                .url(&quot;https://api.github.com/user?access_token=&quot; + accessToken)
+                .build();
+        */
+
+        //作为header中的参数传输，强烈推荐
+<span class="nc" id="L44">        Request request = new Request.Builder()</span>
+<span class="nc" id="L45">                .url(&quot;https://api.github.com/user&quot;)</span>
+<span class="nc" id="L46">                .header(&quot;Authorization&quot;,&quot;token &quot;+accessToken)</span>
+<span class="nc" id="L47">                .build();</span>
+
+        try {
+<span class="nc" id="L50">            Response response = client.newCall(request).execute();</span>
+<span class="nc" id="L51">            String string = response.body().string();</span>
+<span class="nc" id="L52">            GithubUser githubUser = JSON.parseObject(string, GithubUser.class);</span>
+
+<span class="nc" id="L54">            return githubUser;</span>
+<span class="nc" id="L55">        } catch (IOException e) {</span>
+        }
+<span class="nc" id="L57">        return null;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

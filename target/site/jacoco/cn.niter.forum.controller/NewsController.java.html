@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NewsController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">NewsController.java</span></div><h1>NewsController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.cache.HotTagCache;
+import cn.niter.forum.cache.LoginUserCache;
+import cn.niter.forum.dto.NewsDTO;
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.model.User;
+import cn.niter.forum.service.NewsService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import javax.servlet.http.HttpServletRequest;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Controller
+<span class="nc" id="L23">public class NewsController {</span>
+
+    @Autowired
+    private HotTagCache hotTagCache;
+
+    @Autowired
+    private LoginUserCache loginUserCache;
+
+    @Autowired
+    private NewsService newsService;
+
+
+
+    @GetMapping(&quot;/news&quot;)
+    public String newsIndex(HttpServletRequest request, Model model,
+                         @RequestParam(name = &quot;page&quot;,defaultValue = &quot;1&quot;)Integer page,
+                         @RequestParam(name = &quot;size&quot;,defaultValue = &quot;10&quot;)Integer size,
+                         @RequestParam(name = &quot;column&quot;,defaultValue = &quot;0&quot;) Integer column2,
+                         @RequestParam(name = &quot;search&quot;, defaultValue = &quot;&quot;) String search,
+                         @RequestParam(name = &quot;tag&quot;, defaultValue = &quot;&quot;) String tag,
+                         @RequestParam(name = &quot;sort&quot;, defaultValue = &quot;new&quot;) String sort) {
+        //List&lt;QuestionDTO&gt; topQuestions = questionService.listTopwithColumn(search, tag, sort,column2);
+       // UserAccount userAccount = (UserAccount)request.getSession().getAttribute(&quot;userAccount&quot;);
+        //PaginationDTO pagination = questionService.listwithColumn(search, tag, sort, page,size,column2,userAccount);
+<span class="nc" id="L47">        List&lt;String&gt; tags = hotTagCache.getHots();</span>
+<span class="nc" id="L48">        List&lt;User&gt; loginUsers = loginUserCache.getLoginUsers();</span>
+        //System.out.println(&quot;users&quot;+loginUsers);
+<span class="nc" id="L50">        model.addAttribute(&quot;loginUsers&quot;, loginUsers);</span>
+        //model.addAttribute(&quot;pagination&quot;,pagination);
+<span class="nc" id="L52">        model.addAttribute(&quot;search&quot;, search);</span>
+<span class="nc" id="L53">        model.addAttribute(&quot;tag&quot;, tag);</span>
+<span class="nc" id="L54">        model.addAttribute(&quot;tags&quot;, tags);</span>
+<span class="nc" id="L55">        model.addAttribute(&quot;sort&quot;, sort);</span>
+<span class="nc" id="L56">        model.addAttribute(&quot;column&quot;, column2);</span>
+<span class="nc" id="L57">        model.addAttribute(&quot;page&quot;, page);</span>
+        //model.addAttribute(&quot;topQuestions&quot;, topQuestions);
+<span class="nc" id="L59">        model.addAttribute(&quot;navtype&quot;, &quot;newsnav&quot;);</span>
+        //return &quot;index&quot;;
+<span class="nc" id="L61">        return &quot;news/index&quot;;</span>
+    }
+
+    @GetMapping(&quot;/news/{id}&quot;)
+    public String po(@PathVariable(name = &quot;id&quot;) Long id, HttpServletRequest request, Model model){
+<span class="nc" id="L66">        NewsDTO newsDTO = newsService.getById(id);</span>
+<span class="nc" id="L67">        PaginationDTO more = newsService.listAllNews(&quot;&quot;, &quot;&quot;, &quot;new&quot;, 1, 10, newsDTO.getColumn2());</span>
+<span class="nc" id="L68">        List&lt;NewsDTO&gt; relatedNews = more.getData();</span>
+        //List&lt;CommentDTO&gt; comments = commentService.listByTargetId(id, CommentTypeEnum.QUESTION);
+        //累加阅读数
+<span class="nc" id="L71">        newsService.incView(id);</span>
+        //这里提取简短描述
+<span class="nc" id="L73">        String description=newsDTO.getDescription();</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if(description.length()&gt;100) description=description.substring(0,100);</span>
+        //System.out.println(textDescription);
+<span class="nc" id="L76">        model.addAttribute(&quot;textDescription&quot;, newsDTO.getTitle()+&quot;..&quot;+description);</span>
+<span class="nc" id="L77">        model.addAttribute(&quot;news&quot;, newsDTO);</span>
+       // model.addAttribute(&quot;comments&quot;, comments);
+<span class="nc" id="L79">        model.addAttribute(&quot;relatedNews&quot;, relatedNews);</span>
+<span class="nc" id="L80">        model.addAttribute(&quot;navtype&quot;, &quot;newsnav&quot;);</span>
+<span class="nc" id="L81">        return &quot;news/detail&quot;;</span>
+    }
+
+    @GetMapping(&quot;/news/list&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; newsList(HttpServletRequest request, Model model,
+                                     @RequestParam(name = &quot;page&quot;,defaultValue = &quot;1&quot;)Integer page,
+                                     @RequestParam(name = &quot;size&quot;,defaultValue = &quot;10&quot;)Integer size,
+                                     @RequestParam(name = &quot;column&quot;, required = false) Integer column2,
+                                     @RequestParam(name = &quot;search&quot;, required = false) String search,
+                                     @RequestParam(name = &quot;tag&quot;, required = false) String tag,
+                                     @RequestParam(name = &quot;sort&quot;, required = false) String sort) {
+<span class="nc" id="L93">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L94">        PaginationDTO pagination = newsService.listAllNews(search, tag, sort, page, size,column2);</span>
+
+<span class="nc" id="L96">        map.put(&quot;news&quot;,pagination.getData());</span>
+        //map.put(&quot;pagination&quot;,pagination);
+<span class="nc" id="L98">        map.put(&quot;totalPage&quot;,pagination.getTotalPage());</span>
+        // System.out.println(pagination.getTotalPage());
+<span class="nc" id="L100">        map.put(&quot;search&quot;,search);</span>
+<span class="nc" id="L101">        map.put(&quot;tag&quot;,tag);</span>
+<span class="nc" id="L102">        map.put(&quot;sort&quot;,sort);</span>
+<span class="nc" id="L103">        map.put(&quot;column&quot;,column2);</span>
+        //return &quot;index&quot;;
+<span class="nc" id="L105">        return map;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

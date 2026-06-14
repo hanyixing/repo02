@@ -1,0 +1,6 @@
+cn\niter\forum\api\CommentApiTest.class
+cn\niter\forum\api\LikeApiTest.class
+cn\niter\forum\api\UserApiTest.class
+cn\niter\forum\api\ThumbApiTest.class
+cn\niter\forum\api\TalkApiTest.class
+cn\niter\forum\CommunityApplicationTests.class

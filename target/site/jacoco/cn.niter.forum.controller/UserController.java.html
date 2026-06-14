@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">UserController.java</span></div><h1>UserController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.model.User;
+import cn.niter.forum.model.UserAccount;
+import cn.niter.forum.model.UserInfo;
+import cn.niter.forum.service.QuestionService;
+import cn.niter.forum.service.UserAccountService;
+import cn.niter.forum.service.UserInfoService;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.CookieUtils;
+import cn.niter.forum.util.TokenUtils;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.util.HashMap;
+import java.util.Map;
+
+@Controller
+<span class="nc" id="L32">public class UserController {</span>
+    @Autowired
+    private QuestionService questionService;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserInfoService userInfoService;
+    @Autowired
+    private UserAccountService userAccountService;
+    @Autowired
+    private TokenUtils tokenUtils;
+    @Autowired
+    private CookieUtils cookieUtils;
+    @UserLoginToken
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/api/user/repass&quot;, method = RequestMethod.POST)
+    public Object modifyPw(HttpServletRequest request,
+                           @RequestParam(&quot;nowpass&quot;) String nowpass,
+                             @RequestParam(&quot;pass&quot;) String pass) {
+<span class="nc" id="L51">               UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L52">               return userService.repass(user.getId(),nowpass,pass);</span>
+    }
+
+    @GetMapping(&quot;/user/{userId}&quot;)
+    public String getUserHome(@PathVariable(name=&quot;userId&quot;,required = false) String userId,
+                              @RequestParam(value = &quot;page&quot;, defaultValue = &quot;1&quot;) Integer page,
+                              @RequestParam(value = &quot;size&quot;, defaultValue = &quot;12&quot;) Integer size,
+                              Model model,
+                              HttpServletRequest request) {
+        //System.out.println(&quot;用户id为：&quot;+userId);
+<span class="nc bnc" id="L62" title="All 4 branches missed.">        if (userId == null|| StringUtils.isBlank(userId)) {</span>
+<span class="nc" id="L63">            System.out.println(&quot;用户为空!&quot;);</span>
+<span class="nc" id="L64">            return &quot;redirect:/&quot;;</span>
+        }
+<span class="nc" id="L66">        User user = userService.selectUserByUserId(userId);</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if (user != null) {</span>
+<span class="nc" id="L68">            UserAccount userAccount = userAccountService.selectUserAccountByUserId(user.getId());</span>
+<span class="nc" id="L69">            UserInfo userInfo = userInfoService.selectByUserId(user.getId());</span>
+<span class="nc" id="L70">            model.addAttribute(&quot;user&quot;, user);</span>
+<span class="nc" id="L71">            model.addAttribute(&quot;userAccount&quot;, userAccount);</span>
+<span class="nc" id="L72">            model.addAttribute(&quot;userInfo&quot;, userInfo);</span>
+<span class="nc" id="L73">            PaginationDTO paginationDTO = questionService.listByUserId(user.getId(), page, size);</span>
+<span class="nc" id="L74">            model.addAttribute(&quot;paginationDto&quot;, paginationDTO);</span>
+<span class="nc" id="L75">            return &quot;user/home&quot;;</span>
+        }
+        else {
+<span class="nc" id="L78">            model.addAttribute(&quot;errorCode&quot;, CustomizeErrorCode.USER_IS_EMPTY.getCode());</span>
+<span class="nc" id="L79">            model.addAttribute(&quot;message&quot;,CustomizeErrorCode.USER_IS_EMPTY.getMessage());</span>
+<span class="nc" id="L80">            return &quot;error&quot;;</span>
+        }
+        //return &quot;user/home&quot;;
+    }
+
+
+
+    @PostMapping(&quot;/user/set/{action}&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; set(HttpServletRequest request,
+                                  HttpServletResponse response,
+                                  @PathVariable(name = &quot;action&quot;) String action
+            , @RequestParam(name = &quot;avatar&quot;,defaultValue = &quot;https://niter.cn/images/default-avatar.png&quot;)String avatar
+            , @RequestParam(name = &quot;json&quot;,required = false) String json
+            , @RequestParam(name = &quot;data&quot;,required = false) String data
+                      ){
+<span class="nc" id="L96">        UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        if(user==null){</span>
+<span class="nc" id="L99">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L101">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if(&quot;avatar&quot;.equals(action)){</span>
+             //System.out.println(avatar);
+<span class="nc" id="L105">            int i = userService.updateAvatarById(user.getId(),avatar);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">            if(i==1) {</span>
+<span class="nc" id="L107">                map.put(&quot;code&quot;,200);</span>
+<span class="nc" id="L108">                map.put(&quot;msg&quot;,&quot;恭喜您，头像修改成功！！！&quot;);</span>
+            }
+            else{
+<span class="nc" id="L111">                map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L112">                map.put(&quot;msg&quot;,&quot;妈呀，出问题啦！&quot;);</span>
+            }
+        }
+
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if(&quot;info&quot;.equals(action)){</span>
+            //System.out.println(&quot;json:&quot;+json);
+<span class="nc" id="L118">            UserInfo userInfo = JSON.parseObject(json, UserInfo.class);</span>
+<span class="nc" id="L119">            JSONObject obj=JSON.parseObject(json);</span>
+<span class="nc" id="L120">            userInfo.setLocation(obj.getString(&quot;P1&quot;)+&quot;-&quot;+obj.getString(&quot;C1&quot;)+&quot;-&quot;+obj.getString(&quot;A1&quot;));</span>
+<span class="nc" id="L121">            String[] birthday = userInfo.getBirthday().split(&quot;-&quot;);</span>
+<span class="nc bnc" id="L122" title="All 2 branches missed.">            if(birthday.length==3) {</span>
+<span class="nc" id="L123">                String  constellation = userInfoService.getConstellation(Integer.parseInt(birthday[1]), Integer.parseInt(birthday[2]));</span>
+<span class="nc" id="L124">                userInfo.setConstellation(constellation);</span>
+            }
+<span class="nc" id="L126">            int i = userInfoService.updateByUserId(userInfo,user.getId());</span>
+<span class="nc" id="L127">            int j = userService.updateUsernameById(user.getId(),obj.getString(&quot;username&quot;));</span>
+
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if(j!=1){</span>
+<span class="nc" id="L130">                map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L131">                map.put(&quot;msg&quot;,&quot;妈呀，昵称修改失败啦！&quot;);</span>
+            }
+<span class="nc bnc" id="L133" title="All 2 branches missed.">            else if(i!=1) {</span>
+<span class="nc" id="L134">                map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L135">                map.put(&quot;msg&quot;,&quot;妈呀，资料修改失败啦！&quot;);</span>
+            }
+            else{
+<span class="nc" id="L138">                User dbUser = userService.selectUserByUserId(user.getId());</span>
+<span class="nc" id="L139">                UserDTO userDTO = userService.getUserDTO(dbUser);</span>
+<span class="nc" id="L140">                Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,tokenUtils.getToken(userDTO),86400*3);</span>
+<span class="nc" id="L141">                response.addCookie(cookie);</span>
+<span class="nc" id="L142">                map.put(&quot;code&quot;,200);</span>
+<span class="nc" id="L143">                map.put(&quot;msg&quot;,&quot;恭喜您，资料修改成功！！！&quot;);</span>
+            }
+        }
+
+<span class="nc" id="L147">        return map;</span>
+    }
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

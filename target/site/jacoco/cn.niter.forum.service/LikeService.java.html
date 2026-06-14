@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LikeService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">LikeService.java</span></div><h1>LikeService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.enums.CommentTypeEnum;
+import cn.niter.forum.enums.LikeTypeEnum;
+import cn.niter.forum.enums.NotificationStatusEnum;
+import cn.niter.forum.enums.NotificationTypeEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.*;
+import cn.niter.forum.model.*;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+<span class="nc" id="L22">public class LikeService {</span>
+
+    @Autowired
+    private ThumbMapper thumbMapper;
+    @Autowired
+    private CommentMapper commentMapper;
+    @Autowired
+    private ThumbExtMapper thumbExtMapper;
+    @Autowired
+    private NotificationMapper notificationMapper;
+    @Autowired
+    private QuestionMapper questionMapper;
+    @Autowired
+    private TalkMapper talkMapper;
+    @Autowired
+    private TalkExtMapper talkExtMapper;
+
+    @Transactional
+    public Object insert(ThumbDTO thumbDTO) {
+<span class="nc bnc" id="L41" title="All 4 branches missed.">        if (thumbDTO.getTargetId() == null || thumbDTO.getTargetId() == 0) {</span>
+<span class="nc" id="L42">            throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);</span>
+        }
+<span class="nc bnc" id="L44" title="All 4 branches missed.">        if (thumbDTO.getType() == null || !LikeTypeEnum.isExist(thumbDTO.getType())) {</span>
+<span class="nc" id="L45">            throw new CustomizeException(CustomizeErrorCode.TYPE_PARAM_WRONG);</span>
+        }
+<span class="nc bnc" id="L47" title="All 4 branches missed.">        if (thumbDTO.getType() == LikeTypeEnum.COMMENT.getType()||thumbDTO.getType() == LikeTypeEnum.SUB_COMMENT.getType()) {</span>
+            // 点赞评论
+<span class="nc" id="L49">            Comment dbComment = commentMapper.selectByPrimaryKey(thumbDTO.getTargetId());</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L51">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+<span class="nc" id="L53">            ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L54">            thumbExample.createCriteria()</span>
+<span class="nc" id="L55">                    .andTargetIdEqualTo(thumbDTO.getTargetId())</span>
+<span class="nc" id="L56">                    .andTypeEqualTo(thumbDTO.getType())</span>
+<span class="nc" id="L57">                    .andLikerEqualTo(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L58">            List&lt;Thumb&gt; thumbs = thumbMapper.selectByExample(thumbExample);</span>
+<span class="nc bnc" id="L59" title="All 2 branches missed.">            if(thumbs.size()&gt;=1) return ResultDTO.errorOf(CustomizeErrorCode.CAN_NOT_LIKE_AGAIN);</span>
+<span class="nc" id="L60">            Thumb thumb = new Thumb();</span>
+<span class="nc" id="L61">            BeanUtils.copyProperties(thumbDTO, thumb);</span>
+<span class="nc" id="L62">            thumb.setLiker(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L63">            thumbMapper.insert(thumb);</span>
+
+<span class="nc bnc" id="L65" title="All 2 branches missed.">            if(thumb.getType() == LikeTypeEnum.COMMENT.getType()){</span>
+<span class="nc bnc" id="L66" title="All 2 branches missed.">                if(dbComment.getType()== CommentTypeEnum.TALK.getType()){//如果该评论是在说说下的</span>
+                    //判断说说是否存在
+<span class="nc" id="L68">                    Talk dbTalk = talkMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">                    if (dbTalk == null) {</span>
+<span class="nc" id="L70">                        throw new CustomizeException(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+                    }
+                    // 增加点赞数
+<span class="nc" id="L73">                    dbComment.setId(thumb.getTargetId());</span>
+<span class="nc" id="L74">                    dbComment.setLikeCount(1L);</span>
+<span class="nc" id="L75">                    thumbExtMapper.incLikeCount(dbComment);</span>
+                    // 创建通知
+<span class="nc" id="L77">                    createNotify(thumb, dbComment.getCommentator(), thumbDTO.getUser().getName(), dbComment.getContent(), NotificationTypeEnum.LIKE_TALK_COMMENT, dbTalk.getId());</span>
+<span class="nc" id="L78">                }</span>
+<span class="nc bnc" id="L79" title="All 2 branches missed.">                else if(dbComment.getType()== CommentTypeEnum.QUESTION.getType()){//如果该评论是在问题下的</span>
+                    // 获取点赞的评论的问题（方便返回）
+<span class="nc" id="L81">                    Question question = questionMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">                    if (question == null) {</span>
+<span class="nc" id="L83">                        throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+                    }
+                    // 增加点赞数
+<span class="nc" id="L86">                    dbComment.setId(thumb.getTargetId());</span>
+<span class="nc" id="L87">                    dbComment.setLikeCount(1L);</span>
+<span class="nc" id="L88">                    thumbExtMapper.incLikeCount(dbComment);</span>
+                    // parentComment = commentMapper.selectByPrimaryKey(comment.getParentId());
+                    // 创建通知
+<span class="nc" id="L91">                    createNotify(thumb, dbComment.getCommentator(), thumbDTO.getUser().getName(), dbComment.getContent(), NotificationTypeEnum.LIKE_COMMENT, question.getId());</span>
+<span class="nc" id="L92">                }</span>
+
+
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            }else if(thumb.getType() == LikeTypeEnum.SUB_COMMENT.getType()){</span>
+                // 增加点赞数
+<span class="nc" id="L97">                dbComment.setId(thumb.getTargetId());</span>
+<span class="nc" id="L98">                dbComment.setLikeCount(1L);</span>
+<span class="nc" id="L99">                thumbExtMapper.incLikeCount(dbComment);</span>
+<span class="nc" id="L100">                createNotify(thumb, dbComment.getCommentator(), thumbDTO.getUser().getName(), dbComment.getContent(), NotificationTypeEnum.LIKE_SUB_COMMENT, dbComment.getParentId());</span>
+            }
+
+<span class="nc" id="L103">        }</span>
+<span class="nc bnc" id="L104" title="All 2 branches missed.">        else  if (thumbDTO.getType() == LikeTypeEnum.QUESTION.getType()){</span>
+            //点赞问题
+<span class="nc" id="L106">            Question question = questionMapper.selectByPrimaryKey(thumbDTO.getTargetId());</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">            if (question == null) {</span>
+<span class="nc" id="L108">                throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+            }
+<span class="nc" id="L110">            ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L111">            thumbExample.createCriteria()</span>
+<span class="nc" id="L112">                    .andTargetIdEqualTo(thumbDTO.getTargetId())</span>
+<span class="nc" id="L113">                    .andTypeEqualTo(thumbDTO.getType())</span>
+<span class="nc" id="L114">                    .andLikerEqualTo(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L115">            List&lt;Thumb&gt; thumbs = thumbMapper.selectByExample(thumbExample);</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">            if(thumbs.size()&gt;=1) return ResultDTO.errorOf(CustomizeErrorCode.CAN_NOT_LIKE_QUESTION_AGAIN);</span>
+<span class="nc" id="L117">            Thumb thumb = new Thumb();</span>
+<span class="nc" id="L118">            BeanUtils.copyProperties(thumbDTO, thumb);</span>
+<span class="nc" id="L119">            thumb.setLiker(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L120">            thumbMapper.insert(thumb);</span>
+            // 增加点赞数
+<span class="nc" id="L122">            question.setId(thumb.getTargetId());</span>
+<span class="nc" id="L123">            question.setLikeCount(1);</span>
+<span class="nc" id="L124">            thumbExtMapper.incQuestionLikeCount(question);</span>
+            // 创建通知
+<span class="nc" id="L126">            createNotify(thumb, question.getCreator(), thumbDTO.getUser().getName(), question.getTitle(), NotificationTypeEnum.LIKE_QUESTION, question.getId());</span>
+<span class="nc" id="L127">        }</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        else  if (thumbDTO.getType() == LikeTypeEnum.TALK.getType()){</span>
+            //喜欢说说
+            //判断说说是否存在
+<span class="nc" id="L131">            Talk dbTalk = talkMapper.selectByPrimaryKey(thumbDTO.getTargetId());</span>
+<span class="nc bnc" id="L132" title="All 2 branches missed.">            if (dbTalk == null) {</span>
+<span class="nc" id="L133">                throw new CustomizeException(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+            }
+            //判断说说是否已经喜欢过了
+<span class="nc" id="L136">            ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L137">            thumbExample.createCriteria()</span>
+<span class="nc" id="L138">                    .andTargetIdEqualTo(thumbDTO.getTargetId())</span>
+<span class="nc" id="L139">                    .andTypeEqualTo(thumbDTO.getType())</span>
+<span class="nc" id="L140">                    .andLikerEqualTo(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L141">            List&lt;Thumb&gt; thumbs = thumbMapper.selectByExample(thumbExample);</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            if(thumbs.size()&gt;=1) return ResultDTO.errorOf(CustomizeErrorCode.CAN_NOT_LIKE_QUESTION_AGAIN);</span>
+            //开始插入了
+<span class="nc" id="L144">            Thumb thumb = new Thumb();</span>
+<span class="nc" id="L145">            BeanUtils.copyProperties(thumbDTO, thumb);</span>
+<span class="nc" id="L146">            thumb.setLiker(thumbDTO.getUser().getId());</span>
+<span class="nc" id="L147">            thumbMapper.insert(thumb);</span>
+            // 增加点赞数
+<span class="nc" id="L149">            Talk talk = new Talk();</span>
+<span class="nc" id="L150">            talk.setId(thumb.getTargetId());</span>
+<span class="nc" id="L151">            talk.setLikeCount(1);</span>
+<span class="nc" id="L152">            talkExtMapper.updateByPrimaryKeySelective(talk);</span>
+            // 创建通知
+<span class="nc" id="L154">            createNotify(thumb, dbTalk.getCreator(), thumbDTO.getUser().getName(), &quot;快来看看啥这么受欢迎~&quot;, NotificationTypeEnum.LIKE_TALK, thumb.getTargetId());</span>
+<span class="nc" id="L155">            return ResultDTO.okOf(&quot;喜欢成功！&quot;);</span>
+        }
+
+<span class="nc" id="L158">        return ResultDTO.okOf(&quot;点赞/收藏成功！&quot;);</span>
+    }
+
+    @Deprecated
+    @Transactional
+    public int insert(Thumb thumb, UserDTO user) {
+<span class="nc bnc" id="L164" title="All 4 branches missed.">        if (thumb.getTargetId() == null || thumb.getTargetId() == 0) {</span>
+<span class="nc" id="L165">            throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);</span>
+        }
+<span class="nc bnc" id="L167" title="All 4 branches missed.">        if (thumb.getType() == null || !LikeTypeEnum.isExist(thumb.getType())) {</span>
+<span class="nc" id="L168">            throw new CustomizeException(CustomizeErrorCode.TYPE_PARAM_WRONG);</span>
+        }
+<span class="nc bnc" id="L170" title="All 4 branches missed.">        if (thumb.getType() == LikeTypeEnum.COMMENT.getType()||thumb.getType() == LikeTypeEnum.SUB_COMMENT.getType()) {</span>
+            // 点赞评论
+<span class="nc" id="L172">            Comment dbComment = commentMapper.selectByPrimaryKey(thumb.getTargetId());</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L174">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+<span class="nc" id="L176">            ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L177">            thumbExample.createCriteria()</span>
+<span class="nc" id="L178">                    .andTargetIdEqualTo(thumb.getTargetId())</span>
+<span class="nc" id="L179">                    .andTypeEqualTo(thumb.getType())</span>
+<span class="nc" id="L180">                    .andLikerEqualTo(thumb.getLiker());</span>
+<span class="nc" id="L181">            List&lt;Thumb&gt; thumbs = thumbMapper.selectByExample(thumbExample);</span>
+<span class="nc bnc" id="L182" title="All 2 branches missed.">            if(thumbs.size()&gt;=1) return 2022;</span>
+<span class="nc" id="L183">            thumbMapper.insert(thumb);</span>
+
+<span class="nc bnc" id="L185" title="All 2 branches missed.">            if(thumb.getType() == LikeTypeEnum.COMMENT.getType()){</span>
+                // 获取点赞的评论的问题（方便返回）
+<span class="nc" id="L187">                Question question = questionMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L188" title="All 2 branches missed.">                if (question == null) {</span>
+<span class="nc" id="L189">                    throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+                }
+                // 增加点赞数
+<span class="nc" id="L192">                dbComment.setId(thumb.getTargetId());</span>
+<span class="nc" id="L193">                dbComment.setLikeCount(1L);</span>
+<span class="nc" id="L194">                thumbExtMapper.incLikeCount(dbComment);</span>
+                // parentComment = commentMapper.selectByPrimaryKey(comment.getParentId());
+                // 创建通知
+<span class="nc" id="L197">                createNotify(thumb, dbComment.getCommentator(), user.getName(), dbComment.getContent(), NotificationTypeEnum.LIKE_COMMENT, question.getId());</span>
+<span class="nc bnc" id="L198" title="All 2 branches missed.">            }else if(thumb.getType() == LikeTypeEnum.SUB_COMMENT.getType()){</span>
+                // 增加点赞数
+<span class="nc" id="L200">                dbComment.setId(thumb.getTargetId());</span>
+<span class="nc" id="L201">                dbComment.setLikeCount(1L);</span>
+<span class="nc" id="L202">                thumbExtMapper.incLikeCount(dbComment);</span>
+<span class="nc" id="L203">                createNotify(thumb, dbComment.getCommentator(), user.getName(), dbComment.getContent(), NotificationTypeEnum.LIKE_SUB_COMMENT, dbComment.getParentId());</span>
+            }
+
+<span class="nc" id="L206">            }</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">        else  if (thumb.getType() == LikeTypeEnum.QUESTION.getType()){</span>
+            //收藏问题
+<span class="nc" id="L209">            Question question = questionMapper.selectByPrimaryKey(thumb.getTargetId());</span>
+<span class="nc bnc" id="L210" title="All 2 branches missed.">            if (question == null) {</span>
+<span class="nc" id="L211">                throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+            }
+<span class="nc" id="L213">            ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L214">            thumbExample.createCriteria()</span>
+<span class="nc" id="L215">                    .andTargetIdEqualTo(thumb.getTargetId())</span>
+<span class="nc" id="L216">                    .andTypeEqualTo(thumb.getType())</span>
+<span class="nc" id="L217">                    .andLikerEqualTo(thumb.getLiker());</span>
+<span class="nc" id="L218">            List&lt;Thumb&gt; thumbs = thumbMapper.selectByExample(thumbExample);</span>
+<span class="nc bnc" id="L219" title="All 2 branches missed.">            if(thumbs.size()&gt;=1) return 2023;</span>
+<span class="nc" id="L220">            thumbMapper.insert(thumb);</span>
+
+
+            // 增加点赞数
+<span class="nc" id="L224">            question.setId(thumb.getTargetId());</span>
+<span class="nc" id="L225">            question.setLikeCount(1);</span>
+<span class="nc" id="L226">            thumbExtMapper.incQuestionLikeCount(question);</span>
+
+            // 创建通知
+<span class="nc" id="L229">            createNotify(thumb, question.getCreator(), user.getName(), question.getTitle(), NotificationTypeEnum.LIKE_QUESTION, question.getId());</span>
+
+        }
+
+
+<span class="nc" id="L234">           return 0;</span>
+            }
+
+
+
+    private void createNotify(Thumb thumb, Long receiver, String notifierName, String outerTitle, NotificationTypeEnum notificationType, Long outerId) {
+<span class="nc bnc" id="L240" title="All 2 branches missed.">        if (receiver == thumb.getLiker()) {</span>
+<span class="nc" id="L241">            return;</span>
+        }
+<span class="nc" id="L243">        Notification notification = new Notification();</span>
+<span class="nc" id="L244">        notification.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L245">        notification.setType(notificationType.getType());</span>
+<span class="nc" id="L246">        notification.setOuterid(outerId);</span>
+<span class="nc" id="L247">        notification.setNotifier(thumb.getLiker());</span>
+<span class="nc" id="L248">        notification.setStatus(NotificationStatusEnum.UNREAD.getStatus());</span>
+<span class="nc" id="L249">        notification.setReceiver(receiver);</span>
+<span class="nc" id="L250">        notification.setNotifierName(notifierName);</span>
+<span class="nc" id="L251">        notification.setOuterTitle(outerTitle);</span>
+<span class="nc" id="L252">        notificationMapper.insert(notification);</span>
+<span class="nc" id="L253">    }</span>
+
+    @Deprecated
+    public Object removeLikeByIdAndType(Long userId, Long id, Integer type) {
+
+<span class="nc" id="L258">        ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L259">        thumbExample.createCriteria().andLikerEqualTo(userId).andTypeEqualTo(type).andTargetIdEqualTo(id);</span>
+<span class="nc" id="L260">        int c = thumbMapper.deleteByExample(thumbExample);</span>
+<span class="nc bnc" id="L261" title="All 2 branches missed.">        if(c==0) {</span>
+<span class="nc" id="L262">            return ResultDTO.errorOf(&quot;哎呀，该收藏已移除或您无权移除！&quot;);</span>
+        }
+        else {
+<span class="nc" id="L265">            return ResultDTO.okOf(&quot;恭喜您，成功移除&quot;+c+&quot;条收藏！&quot;);</span>
+        }
+       // return thumbMapper.deleteByExample(thumbExample);
+
+    }
+
+    public int queryLike(Long targetId, Integer type, Long liker) {
+        
+<span class="nc" id="L273">        ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L274">        thumbExample.createCriteria().andLikerEqualTo(liker).andTypeEqualTo(type).andTargetIdEqualTo(targetId);</span>
+<span class="nc" id="L275">        return thumbMapper.selectByExample(thumbExample).size();</span>
+    }
+
+    public PaginationDTO list(LikeQueryDTO likeQueryDTO) {
+        Integer totalPage;
+<span class="nc" id="L280">        Integer totalCount = thumbExtMapper.count(likeQueryDTO);</span>
+<span class="nc" id="L281">        ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L282">        thumbExample.createCriteria().andLikerEqualTo(likeQueryDTO.getLiker()).andTypeEqualTo(likeQueryDTO.getType()).andTargetIdEqualTo(likeQueryDTO.getTargetId());</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">        if (totalCount % likeQueryDTO.getSize() == 0) {</span>
+<span class="nc" id="L284">            totalPage = totalCount / likeQueryDTO.getSize();</span>
+        } else {
+<span class="nc" id="L286">            totalPage = totalCount / likeQueryDTO.getSize() + 1;</span>
+        }
+<span class="nc bnc" id="L288" title="All 2 branches missed.">        if (likeQueryDTO.getPage() &gt; totalPage) {</span>
+<span class="nc" id="L289">            likeQueryDTO.setPage(totalPage);</span>
+        }
+
+<span class="nc bnc" id="L292" title="All 2 branches missed.">        Integer offset = likeQueryDTO.getPage() &lt; 1 ? 0 : likeQueryDTO.getSize() * (likeQueryDTO.getPage() - 1);</span>
+<span class="nc" id="L293">        likeQueryDTO.setOffset(offset);</span>
+<span class="nc" id="L294">        thumbExample.setOrderByClause(likeQueryDTO.getSort()+&quot; &quot;+likeQueryDTO.getOrder());</span>
+<span class="nc" id="L295">        List&lt;Thumb&gt; thumbs = thumbMapper.selectByExampleWithRowbounds(thumbExample,new RowBounds(likeQueryDTO.getSize()*(likeQueryDTO.getPage()-1), likeQueryDTO.getSize()));</span>
+<span class="nc" id="L296">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L297">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">        if (thumbs.size() == 0) {</span>
+<span class="nc" id="L299">            paginationDTO.setPage(0);</span>
+<span class="nc" id="L300">            paginationDTO.setTotalPage(0);</span>
+<span class="nc" id="L301">            paginationDTO.setData(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L302">            return paginationDTO;</span>
+        }
+<span class="nc" id="L304">        paginationDTO.setData(thumbs);</span>
+<span class="nc" id="L305">        paginationDTO.setPagination(totalPage,likeQueryDTO.getPage());</span>
+<span class="nc" id="L306">        return paginationDTO;</span>
+    }
+
+
+    public Object remove(ThumbDTO thumbDTO) {
+<span class="nc" id="L311">        ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L312">        thumbExample.createCriteria().andLikerEqualTo(thumbDTO.getUser().getId()).andTypeEqualTo(thumbDTO.getType()).andTargetIdEqualTo(thumbDTO.getTargetId());</span>
+<span class="nc" id="L313">        int c = thumbMapper.deleteByExample(thumbExample);</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">        if(c==0) {</span>
+<span class="nc" id="L315">            return ResultDTO.errorOf(&quot;哎呀，该收藏已移除或您无权移除！&quot;);</span>
+        }
+        else {
+<span class="nc bnc" id="L318" title="All 2 branches missed.">            if(thumbDTO.getType()==LikeTypeEnum.TALK.getType()){</span>
+<span class="nc" id="L319">                Talk talk = new Talk();</span>
+<span class="nc" id="L320">                talk.setId(thumbDTO.getTargetId());</span>
+<span class="nc" id="L321">                talk.setLikeCount(-1);</span>
+<span class="nc" id="L322">                talkExtMapper.updateByPrimaryKeySelective(talk);</span>
+            }
+<span class="nc" id="L324">            return ResultDTO.okOf(&quot;恭喜您，成功移除&quot;+c+&quot;条收藏！&quot;);</span>
+        }
+    }
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

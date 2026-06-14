@@ -1,0 +1,654 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">QuestionService.java</span></div><h1>QuestionService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.dto.QuestionDTO;
+import cn.niter.forum.dto.QuestionQueryDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.enums.SortEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.*;
+import cn.niter.forum.model.*;
+import cn.niter.forum.util.TimeUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+
+@Service
+<span class="nc" id="L37">public class QuestionService {</span>
+    @Autowired
+    private UserMapper userMapper;
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+    @Autowired
+    private UserAccountExtMapper userAccountExtMapper;
+    @Autowired
+    private QuestionMapper questionMapper;
+    @Autowired
+    private QuestionExtMapper questionExtMapper;
+    @Autowired
+    private ThumbMapper thumbMapper;
+    @Autowired
+    private TimeUtils timeUtils;
+    @Autowired
+    private LikeService likeService;
+    @Autowired
+    private UserAccountService userAccountService;
+
+    @Value(&quot;${score1.publish.inc}&quot;)
+    private Integer score1PublishInc;
+    @Value(&quot;${score2.publish.inc}&quot;)
+    private Integer score2PublishInc;
+    @Value(&quot;${score3.publish.inc}&quot;)
+    private Integer score3PublishInc;
+    @Value(&quot;${user.score1.priorities}&quot;)
+    private Integer score1Priorities;
+    @Value(&quot;${user.score2.priorities}&quot;)
+    private Integer score2Priorities;
+    @Value(&quot;${user.score3.priorities}&quot;)
+    private Integer score3Priorities;
+
+    @Autowired
+    private Environment env;
+
+    public PaginationDTO listByQuestionQueryDTO(QuestionQueryDTO questionQueryDTO) {
+
+
+
+
+<span class="nc" id="L78">        return null;</span>
+    }
+
+
+
+
+
+    public PaginationDTO listwithColumn(String search, String tag, String sort, Integer page, Integer size, Integer column2,UserAccount userAccount) {
+
+<span class="nc bnc" id="L87" title="All 2 branches missed.">        if (StringUtils.isNotBlank(search)) {</span>
+<span class="nc" id="L88">            String[] tags = StringUtils.split(search, &quot; &quot;);</span>
+<span class="nc" id="L89">            search = Arrays</span>
+<span class="nc" id="L90">                    .stream(tags)</span>
+<span class="nc" id="L91">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L92">                    .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L93">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L94">                    .collect(Collectors.joining(&quot;|&quot;));</span>
+        }
+
+
+        //
+        Integer totalPage;
+<span class="nc" id="L100">        QuestionQueryDTO questionQueryDTO = new QuestionQueryDTO();</span>
+<span class="nc" id="L101">        questionQueryDTO.setSearch(search);</span>
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if(column2!=null) questionQueryDTO.setColumn2(column2);</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if(StringUtils.isNotBlank(tag)){</span>
+<span class="nc" id="L104">            tag = tag.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;);</span>
+<span class="nc" id="L105">            questionQueryDTO.setTag(tag);</span>
+        }
+
+      //  ColumnEnum columnEnum = ColumnEnum.
+
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        for (SortEnum sortEnum : SortEnum.values()) {</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            if (sortEnum.name().toLowerCase(Locale.ENGLISH).equals(sort)) {</span>
+<span class="nc" id="L112">                questionQueryDTO.setSort(sort);</span>
+
+<span class="nc bnc" id="L114" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT7) {</span>
+<span class="nc" id="L115">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7);</span>
+                }
+<span class="nc bnc" id="L117" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT30) {</span>
+<span class="nc" id="L118">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);</span>
+                }
+                break;
+            }
+        }
+
+
+<span class="nc" id="L125">        Integer totalCount = questionExtMapper.countBySearch(questionQueryDTO);</span>
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L127">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L129">            totalPage = totalCount / size + 1;</span>
+        }
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L132">            page = 1;</span>
+        }
+<span class="nc bnc" id="L134" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L135">            page = totalPage;</span>
+        }
+
+<span class="nc bnc" id="L138" title="All 2 branches missed.">        Integer offset = page &lt; 1 ? 0 : size * (page - 1);</span>
+<span class="nc" id="L139">        questionQueryDTO.setSize(size);</span>
+<span class="nc" id="L140">        questionQueryDTO.setOffset(offset);</span>
+<span class="nc" id="L141">        List&lt;Question&gt; questions = questionExtMapper.selectBySearch(questionQueryDTO);</span>
+<span class="nc" id="L142">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L143">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc bnc" id="L144" title="All 2 branches missed.">        for (Question question : questions) {</span>
+<span class="nc" id="L145">         User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L146">            UserAccountExample userAccountExample2 = new UserAccountExample();</span>
+<span class="nc" id="L147">            userAccountExample2.createCriteria().andUserIdEqualTo(user.getId());</span>
+         //   System.out.println(&quot;user.getId()：&quot;+user.getId());
+<span class="nc" id="L149">            List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample2);</span>
+<span class="nc" id="L150">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L151">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L152">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L153">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L154">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L155">            questionDTO.setUserAccount(userAccounts.get(0));</span>
+<span class="nc" id="L156">            questionDTO.setUserGroupName(env.getProperty(&quot;user.group.r&quot;+userAccounts.get(0).getGroupId()));</span>
+<span class="nc" id="L157">            questionDTO.setGmtLatestCommentStr(timeUtils.getTime(questionDTO.getGmtLatestComment(),null));</span>
+<span class="nc" id="L158">            String shortDescription=getShortDescription(questionDTO.getDescription(),questionDTO.getId());</span>
+<span class="nc" id="L159">            questionDTO.setShortDescription(shortDescription);</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            if(questionDTO.getPermission()==0) questionDTO.setIsVisible(1);</span>
+<span class="nc bnc" id="L161" title="All 4 branches missed.">            else if(userAccount!=null&amp;&amp;userAccount.getGroupId()&gt;=questionDTO.getPermission()) questionDTO.setIsVisible(1);</span>
+<span class="nc" id="L162">            else questionDTO.setIsVisible(0);</span>
+<span class="nc" id="L163">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L164">        }</span>
+<span class="nc" id="L165">        paginationDTO.setData(questionDTOList);</span>
+
+
+<span class="nc" id="L168">        paginationDTO.setPagination(totalPage,page);</span>
+<span class="nc" id="L169">        return paginationDTO;</span>
+    }
+
+    public static List&lt;String&gt; getHtmlImageSrcList(String htmlText)
+    {
+<span class="nc" id="L174">        List&lt;String&gt; imgSrc = new ArrayList&lt;String&gt;();</span>
+<span class="nc" id="L175">        Matcher m = Pattern.compile(&quot;src=\&quot;?(.*?)(\&quot;|&gt;|\\s+)&quot;).matcher(htmlText);</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">        while(m.find())</span>
+        {
+<span class="nc" id="L178">            imgSrc.add(m.group(1));</span>
+        }
+<span class="nc" id="L180">        return imgSrc;</span>
+    }
+
+    public String getTextDescriptionFromHtml(String html){
+<span class="nc" id="L184">        String textDescription = html.replaceAll(&quot;&lt;/?[^&gt;]+&gt;&quot;, &quot;&quot;); //剔出&lt;html&gt;的标签</span>
+<span class="nc" id="L185">        textDescription = textDescription.replaceAll(&quot;&lt;a&gt;\\s*|\t|\r|\n&lt;/a&gt;&quot;, &quot;&quot;);//去除字符串中的空格,回车,换行符,制表符</span>
+<span class="nc" id="L186">        textDescription = textDescription.replaceAll(&quot;&amp;nbsp;&quot;, &quot;&quot;);//去除&amp;nbsp;</span>
+<span class="nc" id="L187">        return textDescription;</span>
+    }
+
+    public String getShortDescription(String description,Long id){
+<span class="nc" id="L191">        String shortDescription = description;</span>
+       /* shortDescription = shortDescription.replaceAll(&quot;&lt;p id=\&quot;descriptionP\&quot; class=\&quot;video\&quot;&gt;&quot;,&quot;&quot; );
+        shortDescription = shortDescription.replaceAll(&quot;&lt;p class=\&quot;video\&quot; id=\&quot;descriptionP\&quot;&gt;&quot;,&quot;&quot; );
+        shortDescription = shortDescription.replaceAll(&quot;&lt;p id=\&quot;descriptionP\&quot;&gt;&quot;, &quot;&quot;);
+        shortDescription = shortDescription.replaceAll(&quot;&lt;/p&gt;&quot;, &quot;&lt;br&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;/h1&gt;&quot;, &quot;&lt;br&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;h1&gt;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;/h2&gt;&quot;, &quot;&lt;br&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;h2&gt;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;/h3&gt;&quot;, &quot;&lt;br&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;h3&gt;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;br&gt;&lt;br&gt;&quot;, &quot;&lt;br&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;p&gt;&lt;br&gt;&lt;/p&gt;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;p&gt;&lt;br&gt;&quot;, &quot;&lt;p&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;br&gt;&lt;/p&gt;&quot;, &quot;&lt;/p&gt;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;(?!&lt;(br|p|img).*?&gt;)&lt;.*?&gt;&quot;, &quot;&quot;); //剔出指定标签外的&lt;iframe&gt;的标签
+        */
+<span class="nc" id="L208">       List&lt;String&gt; imgSrc = getHtmlImageSrcList(shortDescription);</span>
+        /*shortDescription = shortDescription.replaceAll(&quot;(?!&lt;(br|p).*?&gt;)&lt;.*?&gt;&quot;, &quot;&quot;); //剔出指定标签外的&lt;html&gt;的标签
+        shortDescription = shortDescription.replaceAll(&quot;&amp;nbsp;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&amp;nbsp;&quot;, &quot;&quot;);//去除&amp;nbsp;
+        shortDescription = shortDescription.replaceAll(&quot;&lt;pre&gt;&quot;, &quot;&quot;);
+        shortDescription = shortDescription.replaceAll(&quot;&lt;/pre&gt;&quot;, &quot;&quot;);*/
+<span class="nc" id="L214">        shortDescription = shortDescription.replaceAll(&quot;&lt;/?[^&gt;]+&gt;&quot;, &quot;&amp;nbsp;&quot;); //剔出&lt;html&gt;的标签</span>
+<span class="nc" id="L215">        shortDescription = shortDescription.replaceAll(&quot;&lt;a&gt;\\s*|\t|\r|\n&lt;/a&gt;&quot;, &quot;&amp;nbsp;&quot;);//去除字符串中的空格,回车,换行符,制表符</span>
+<span class="nc bnc" id="L216" title="All 2 branches missed.">        if(shortDescription.length()&gt;400) shortDescription=shortDescription.substring(0,400)+&quot;...&quot;;</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">        if(imgSrc.size()==1) shortDescription=shortDescription+&quot;&lt;br&gt;&lt;img style=\&quot;max-width:49%;max-height:300px\&quot; src=\&quot;&quot;+imgSrc.get(0)+&quot;\&quot;&gt;&quot;;</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">        else if(imgSrc.size()&gt;1){</span>
+<span class="nc" id="L219">            shortDescription=shortDescription+&quot;&lt;br&gt;&lt;img style=\&quot;max-width:49%;max-height:300px\&quot; src=\&quot;&quot;+imgSrc.get(0)+&quot;\&quot;&gt;&lt;img style=\&quot;max-width:49%;max-height:300px\&quot; src=\&quot;&quot;+imgSrc.get(1)+&quot;\&quot;&gt;&quot;;</span>
+        }
+<span class="nc" id="L221">        return shortDescription;</span>
+    }
+
+
+    public PaginationDTO list(String search, String tag, String sort, Integer page, Integer size) {
+
+<span class="nc bnc" id="L227" title="All 2 branches missed.">        if (StringUtils.isNotBlank(search)) {</span>
+<span class="nc" id="L228">            String[] tags = StringUtils.split(search, &quot; &quot;);</span>
+<span class="nc" id="L229">            search = Arrays</span>
+<span class="nc" id="L230">                    .stream(tags)</span>
+<span class="nc" id="L231">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L232">                    .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L233">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L234">                    .collect(Collectors.joining(&quot;|&quot;));</span>
+        }
+
+
+        //
+        Integer totalPage;
+<span class="nc" id="L240">        QuestionQueryDTO questionQueryDTO = new QuestionQueryDTO();</span>
+<span class="nc" id="L241">        questionQueryDTO.setSearch(search);</span>
+
+<span class="nc bnc" id="L243" title="All 2 branches missed.">        if(StringUtils.isNotBlank(tag)){</span>
+<span class="nc" id="L244">            tag = tag.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;);</span>
+<span class="nc" id="L245">            questionQueryDTO.setTag(tag);</span>
+        }
+
+
+<span class="nc bnc" id="L249" title="All 2 branches missed.">        for (SortEnum sortEnum : SortEnum.values()) {</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">            if (sortEnum.name().toLowerCase(Locale.ENGLISH).equals(sort)) {</span>
+<span class="nc" id="L251">                questionQueryDTO.setSort(sort);</span>
+
+<span class="nc bnc" id="L253" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT7) {</span>
+<span class="nc" id="L254">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7);</span>
+                }
+<span class="nc bnc" id="L256" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT30) {</span>
+<span class="nc" id="L257">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);</span>
+                }
+                break;
+            }
+        }
+
+
+<span class="nc" id="L264">        Integer totalCount = questionExtMapper.countBySearch(questionQueryDTO);</span>
+<span class="nc bnc" id="L265" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L266">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L268">            totalPage = totalCount / size + 1;</span>
+        }
+<span class="nc bnc" id="L270" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L271">            page = 1;</span>
+        }
+<span class="nc bnc" id="L273" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L274">            page = totalPage;</span>
+        }
+
+<span class="nc bnc" id="L277" title="All 2 branches missed.">        Integer offset = page &lt; 1 ? 0 : size * (page - 1);</span>
+<span class="nc" id="L278">        questionQueryDTO.setSize(size);</span>
+<span class="nc" id="L279">        questionQueryDTO.setOffset(offset);</span>
+<span class="nc" id="L280">        List&lt;Question&gt; questions = questionExtMapper.selectBySearch(questionQueryDTO);</span>
+<span class="nc" id="L281">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L282">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc bnc" id="L283" title="All 2 branches missed.">        for (Question question : questions) {</span>
+<span class="nc" id="L284">            User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L285">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L286">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L287">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L288">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L289">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L290">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L291">        }</span>
+<span class="nc" id="L292">        paginationDTO.setData(questionDTOList);</span>
+
+
+<span class="nc" id="L295">        paginationDTO.setPagination(totalPage,page);</span>
+<span class="nc" id="L296">        return paginationDTO;</span>
+    }
+
+    public List&lt;QuestionDTO&gt; listTopwithColumn(String search, String tag, String sort, Integer column2) {
+
+<span class="nc bnc" id="L301" title="All 2 branches missed.">        if (StringUtils.isNotBlank(search)) {</span>
+<span class="nc" id="L302">            String[] tags = StringUtils.split(search, &quot; &quot;);</span>
+<span class="nc" id="L303">            search = Arrays</span>
+<span class="nc" id="L304">                    .stream(tags)</span>
+<span class="nc" id="L305">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L306">                    .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L307">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L308">                    .collect(Collectors.joining(&quot;|&quot;));</span>
+        }
+        //
+      //  Integer totalPage;
+<span class="nc" id="L312">        QuestionQueryDTO questionQueryDTO = new QuestionQueryDTO();</span>
+<span class="nc bnc" id="L313" title="All 2 branches missed.">        if(column2!=null) questionQueryDTO.setColumn2(column2);</span>
+<span class="nc" id="L314">        questionQueryDTO.setSearch(search);</span>
+
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if(StringUtils.isNotBlank(tag)){</span>
+<span class="nc" id="L317">            tag = tag.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;);</span>
+<span class="nc" id="L318">            questionQueryDTO.setTag(tag);</span>
+        }
+
+
+<span class="nc bnc" id="L322" title="All 2 branches missed.">        for (SortEnum sortEnum : SortEnum.values()) {</span>
+<span class="nc bnc" id="L323" title="All 2 branches missed.">            if (sortEnum.name().toLowerCase(Locale.ENGLISH).equals(sort)) {</span>
+<span class="nc" id="L324">                questionQueryDTO.setSort(sort);</span>
+
+<span class="nc bnc" id="L326" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT7) {</span>
+<span class="nc" id="L327">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7);</span>
+                }
+<span class="nc bnc" id="L329" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT30) {</span>
+<span class="nc" id="L330">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);</span>
+                }
+                break;
+            }
+        }
+
+<span class="nc" id="L336">        List&lt;Question&gt; questions = questionExtMapper.selectTop(questionQueryDTO);</span>
+<span class="nc" id="L337">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+      //  PaginationDTO paginationDTO = new PaginationDTO();
+<span class="nc bnc" id="L339" title="All 2 branches missed.">        for (Question question : questions) {</span>
+<span class="nc" id="L340">            User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L341">            UserAccountExample userAccountExample = new UserAccountExample();</span>
+<span class="nc" id="L342">            userAccountExample.createCriteria().andUserIdEqualTo(user.getId());</span>
+<span class="nc" id="L343">            List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);</span>
+<span class="nc" id="L344">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L345">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L346">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L347">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L348">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L349">            questionDTO.setUserAccount(userAccounts.get(0));</span>
+<span class="nc" id="L350">            questionDTO.setGmtLatestCommentStr(timeUtils.getTime(questionDTO.getGmtLatestComment(),null));</span>
+<span class="nc" id="L351">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L352">        }</span>
+
+<span class="nc" id="L354">        return questionDTOList;</span>
+    }
+
+    public List&lt;QuestionDTO&gt; listTop(String search, String tag, String sort) {
+
+<span class="nc bnc" id="L359" title="All 2 branches missed.">        if (StringUtils.isNotBlank(search)) {</span>
+<span class="nc" id="L360">            String[] tags = StringUtils.split(search, &quot; &quot;);</span>
+<span class="nc" id="L361">            search = Arrays</span>
+<span class="nc" id="L362">                    .stream(tags)</span>
+<span class="nc" id="L363">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L364">                    .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L365">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L366">                    .collect(Collectors.joining(&quot;|&quot;));</span>
+        }
+        //
+        //  Integer totalPage;
+<span class="nc" id="L370">        QuestionQueryDTO questionQueryDTO = new QuestionQueryDTO();</span>
+<span class="nc" id="L371">        questionQueryDTO.setSearch(search);</span>
+
+<span class="nc bnc" id="L373" title="All 2 branches missed.">        if(StringUtils.isNotBlank(tag)){</span>
+<span class="nc" id="L374">            tag = tag.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;);</span>
+<span class="nc" id="L375">            questionQueryDTO.setTag(tag);</span>
+        }
+
+
+<span class="nc bnc" id="L379" title="All 2 branches missed.">        for (SortEnum sortEnum : SortEnum.values()) {</span>
+<span class="nc bnc" id="L380" title="All 2 branches missed.">            if (sortEnum.name().toLowerCase(Locale.ENGLISH).equals(sort)) {</span>
+<span class="nc" id="L381">                questionQueryDTO.setSort(sort);</span>
+
+<span class="nc bnc" id="L383" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT7) {</span>
+<span class="nc" id="L384">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7);</span>
+                }
+<span class="nc bnc" id="L386" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT30) {</span>
+<span class="nc" id="L387">                    questionQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);</span>
+                }
+                break;
+            }
+        }
+
+<span class="nc" id="L393">        List&lt;Question&gt; questions = questionExtMapper.selectTop(questionQueryDTO);</span>
+<span class="nc" id="L394">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+        //  PaginationDTO paginationDTO = new PaginationDTO();
+<span class="nc bnc" id="L396" title="All 2 branches missed.">        for (Question question : questions) {</span>
+<span class="nc" id="L397">            User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L398">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L399">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L400">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L401">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L402">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L403">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L404">        }</span>
+
+<span class="nc" id="L406">        return questionDTOList;</span>
+    }
+
+    public PaginationDTO listByExample(Long userId, Integer page, Integer size, String likes) {
+        Integer totalPage;
+<span class="nc" id="L411">        ThumbExample thumbExample = new ThumbExample();</span>
+<span class="nc" id="L412">        thumbExample.createCriteria()</span>
+<span class="nc" id="L413">                .andLikerEqualTo(userId)</span>
+<span class="nc" id="L414">                .andTypeEqualTo(1);</span>
+<span class="nc" id="L415">        Integer totalCount = (int)thumbMapper.countByExample(thumbExample);</span>
+<span class="nc bnc" id="L416" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L417">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L419">            totalPage = totalCount / size + 1;</span>
+        }
+
+<span class="nc bnc" id="L422" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L423">            page = totalPage;</span>
+        }
+
+<span class="nc bnc" id="L426" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L427">            page = 1;</span>
+        }
+
+
+<span class="nc" id="L431">        Integer offset = size * (page-1);</span>
+
+<span class="nc" id="L433">        thumbExample.setOrderByClause(&quot;gmt_modified desc&quot;);</span>
+<span class="nc" id="L434">        List&lt;Thumb&gt; thumbs = thumbMapper.selectByExampleWithRowbounds(thumbExample,new RowBounds(offset, size));</span>
+<span class="nc" id="L435">        List&lt;Question&gt; questionList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L436">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L437">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+        Question questionTemp ;
+<span class="nc bnc" id="L439" title="All 2 branches missed.">        for (Thumb thumb : thumbs) {</span>
+<span class="nc" id="L440">            questionTemp=questionMapper.selectByPrimaryKey(thumb.getTargetId());</span>
+<span class="nc bnc" id="L441" title="All 2 branches missed.">            if(questionTemp!=null)</span>
+<span class="nc" id="L442">            questionList.add(questionTemp);</span>
+<span class="nc" id="L443">        }</span>
+<span class="nc bnc" id="L444" title="All 2 branches missed.">        for (Question question : questionList) {</span>
+<span class="nc" id="L445">            User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L446">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L447">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L448">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L449">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L450">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L451">            questionDTO.setGmtModifiedStr(timeUtils.getTime(questionDTO.getGmtModified(),null));</span>
+<span class="nc" id="L452">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L453">        }</span>
+
+<span class="nc" id="L455">        paginationDTO.setData(questionDTOList);</span>
+<span class="nc" id="L456">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc" id="L457">        paginationDTO.setPagination(totalPage,page);</span>
+<span class="nc" id="L458">        return paginationDTO;</span>
+    }
+
+    public PaginationDTO listByUserId(Long userId, Integer page, Integer size) {
+
+        Integer totalPage;
+<span class="nc" id="L464">        QuestionExample questionExample = new QuestionExample();</span>
+<span class="nc" id="L465">        questionExample.createCriteria()</span>
+<span class="nc" id="L466">                .andCreatorEqualTo(userId);</span>
+<span class="nc" id="L467">        Integer totalCount = (int)questionMapper.countByExample(questionExample);</span>
+<span class="nc bnc" id="L468" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L469">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L471">            totalPage = totalCount / size + 1;</span>
+        }
+
+<span class="nc bnc" id="L474" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L475">            page = totalPage;</span>
+        }
+
+<span class="nc bnc" id="L478" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L479">            page = 1;</span>
+        }
+
+<span class="nc" id="L482">        Integer offset = size * (page-1);</span>
+<span class="nc" id="L483">        QuestionExample example = new QuestionExample();</span>
+<span class="nc" id="L484">        example.createCriteria()</span>
+<span class="nc" id="L485">                .andCreatorEqualTo(userId);</span>
+<span class="nc" id="L486">        example.setOrderByClause(&quot;gmt_modified desc&quot;);</span>
+<span class="nc" id="L487">        List&lt;Question&gt; questions = questionMapper.selectByExampleWithRowbounds(example, new RowBounds(offset, size));</span>
+<span class="nc" id="L488">        List&lt;QuestionDTO&gt; questionDTOList = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L489">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc bnc" id="L490" title="All 2 branches missed.">        for (Question question : questions) {</span>
+<span class="nc" id="L491">            User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L492">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L493">            BeanUtils.copyProperties(question,questionDTO);</span>
+<span class="nc" id="L494">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L495">            BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L496">            questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L497">            questionDTO.setGmtModifiedStr(timeUtils.getTime(questionDTO.getGmtModified(),null));</span>
+<span class="nc" id="L498">            questionDTOList.add(questionDTO);</span>
+<span class="nc" id="L499">        }</span>
+<span class="nc" id="L500">        paginationDTO.setData(questionDTOList);</span>
+<span class="nc" id="L501">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc" id="L502">        paginationDTO.setPagination(totalPage,page);</span>
+<span class="nc" id="L503">        return paginationDTO;</span>
+
+    }
+
+    public QuestionDTO getById(Long id,Long viewUser_id) {
+<span class="nc" id="L508">        Question question = questionMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L509" title="All 2 branches missed.">        if (question == null) {</span>
+<span class="nc" id="L510">            throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+        }
+<span class="nc" id="L512">        QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L513">        BeanUtils.copyProperties(question, questionDTO);</span>
+<span class="nc" id="L514">        User user = userMapper.selectByPrimaryKey(question.getCreator());</span>
+<span class="nc" id="L515">        UserAccountExample userAccountExample = new UserAccountExample();</span>
+<span class="nc" id="L516">        userAccountExample.createCriteria().andUserIdEqualTo(user.getId());</span>
+<span class="nc" id="L517">        List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);</span>
+<span class="nc" id="L518">        UserAccount userAccount = userAccounts.get(0);</span>
+<span class="nc" id="L519">        UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L520">        BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L521">        questionDTO.setUser(userDTO);</span>
+<span class="nc" id="L522">        questionDTO.setUserAccount(userAccount);</span>
+<span class="nc" id="L523">        questionDTO = setStatuses(questionDTO,viewUser_id);</span>
+<span class="nc" id="L524">        questionDTO.setGmtModifiedStr(timeUtils.getTime(questionDTO.getGmtModified(),null));</span>
+<span class="nc" id="L525">        return questionDTO;</span>
+    }
+
+    public void createOrUpdate(Question question,UserDTO user) {
+<span class="nc bnc" id="L529" title="All 2 branches missed.">        if (question.getId() == null) {</span>
+            // 创建
+<span class="nc" id="L531">            question.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L532">            question.setGmtModified(question.getGmtCreate());</span>
+<span class="nc" id="L533">            question.setGmtLatestComment(question.getGmtCreate());</span>
+<span class="nc" id="L534">            question.setViewCount(0);</span>
+<span class="nc" id="L535">            question.setLikeCount(0);</span>
+<span class="nc" id="L536">            question.setCommentCount(0);</span>
+<span class="nc" id="L537">            question.setStatus(0);</span>
+<span class="nc" id="L538">            questionMapper.insert(question);</span>
+<span class="nc bnc" id="L539" title="All 2 branches missed.">            if(user.getVipRank()!=0){//VIP积分策略，可自行修改，这里简单处理</span>
+<span class="nc" id="L540">                score1PublishInc=score1PublishInc*2;</span>
+<span class="nc" id="L541">                score2PublishInc=score2PublishInc*2;</span>
+<span class="nc" id="L542">                score3PublishInc=score2PublishInc*3;</span>
+            }
+<span class="nc" id="L544">            UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L545">            userAccount.setUserId(question.getCreator());</span>
+<span class="nc" id="L546">            userAccount.setScore1(score1PublishInc);</span>
+<span class="nc" id="L547">            userAccount.setScore2(score2PublishInc);</span>
+<span class="nc" id="L548">            userAccount.setScore3(score3PublishInc);</span>
+<span class="nc" id="L549">            userAccount.setScore(score1PublishInc*score1Priorities+score2PublishInc*score2Priorities+score3PublishInc*score3Priorities);</span>
+<span class="nc" id="L550">            userAccountExtMapper.incScore(userAccount);</span>
+<span class="nc" id="L551">            userAccount=null;</span>
+
+<span class="nc" id="L553">        } else {</span>
+            // 更新
+<span class="nc" id="L555">         question.setGmtModified(System.currentTimeMillis());</span>
+<span class="nc" id="L556">            QuestionExample example = new QuestionExample();</span>
+<span class="nc" id="L557">            example.createCriteria()</span>
+<span class="nc" id="L558">                    .andIdEqualTo(question.getId());</span>
+<span class="nc" id="L559">            int updated = questionMapper.updateByExampleSelective(question, example);</span>
+<span class="nc bnc" id="L560" title="All 2 branches missed.">            if (updated != 1) {</span>
+<span class="nc" id="L561">                throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+            }
+        }
+<span class="nc" id="L564">    }</span>
+
+    public void incView(Long id) {
+<span class="nc" id="L567">        Question question = new Question();</span>
+<span class="nc" id="L568">        question.setId(id);</span>
+<span class="nc" id="L569">        question.setViewCount(1);</span>
+<span class="nc" id="L570">        questionExtMapper.incView(question);</span>
+
+<span class="nc" id="L572">    }</span>
+
+    public List&lt;QuestionDTO&gt; selectRelated(QuestionDTO queryDTO) {
+<span class="nc bnc" id="L575" title="All 2 branches missed.">        if (StringUtils.isBlank(queryDTO.getTag())) {</span>
+<span class="nc" id="L576">            return new ArrayList&lt;&gt;();</span>
+        }
+<span class="nc" id="L578">        String[] tags = StringUtils.split(queryDTO.getTag(), &quot;,&quot;);</span>
+<span class="nc" id="L579">        String regexpTag = Arrays</span>
+<span class="nc" id="L580">                .stream(tags)</span>
+<span class="nc" id="L581">                .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L582">                .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L583">                .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L584">                .collect(Collectors.joining(&quot;|&quot;));</span>
+<span class="nc" id="L585">        Question question = new Question();</span>
+<span class="nc" id="L586">        question.setId(queryDTO.getId());</span>
+<span class="nc" id="L587">        question.setTag(regexpTag);</span>
+
+<span class="nc" id="L589">        List&lt;Question&gt; questions = questionExtMapper.selectRelated(question);</span>
+<span class="nc" id="L590">        List&lt;QuestionDTO&gt; questionDTOS = questions.stream().map(q -&gt; {</span>
+<span class="nc" id="L591">            QuestionDTO questionDTO = new QuestionDTO();</span>
+<span class="nc" id="L592">            BeanUtils.copyProperties(q, questionDTO);</span>
+<span class="nc" id="L593">            return questionDTO;</span>
+<span class="nc" id="L594">        }).collect(Collectors.toList());</span>
+<span class="nc" id="L595">        return questionDTOS;</span>
+    }
+
+    public int delQuestionById(Long user_id, Integer group_id,Long id) {
+<span class="nc" id="L599">        int c=0;</span>
+<span class="nc" id="L600">        Question question = questionMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L601" title="All 2 branches missed.">        if(group_id&gt;=18){</span>
+<span class="nc" id="L602">            c=questionMapper.deleteByPrimaryKey(id);</span>
+        }
+        else {
+<span class="nc" id="L605">            QuestionExample questionExample = new QuestionExample();</span>
+<span class="nc" id="L606">            questionExample.createCriteria().andCreatorEqualTo(user_id).andIdEqualTo(id);</span>
+<span class="nc" id="L607">            c = questionMapper.deleteByExample(questionExample);</span>
+        }
+<span class="nc" id="L609">        UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L610">        userAccount.setUserId(question.getCreator());</span>
+<span class="nc" id="L611">        userAccount.setScore1(score1PublishInc);</span>
+<span class="nc" id="L612">        userAccount.setScore2(score2PublishInc);</span>
+<span class="nc" id="L613">        userAccount.setScore3(score3PublishInc);</span>
+<span class="nc" id="L614">        userAccount.setScore(score1PublishInc*score1Priorities+score2PublishInc*score2Priorities+score3PublishInc*score3Priorities);</span>
+<span class="nc" id="L615">        userAccountExtMapper.decScore(userAccount);</span>
+<span class="nc" id="L616">        userAccount=null;</span>
+
+<span class="nc" id="L618">         return c;</span>
+    }
+
+    public QuestionDTO setStatuses(QuestionDTO questionDTO,Long viewUser_id){
+<span class="nc bnc" id="L622" title="All 2 branches missed.">        questionDTO.setEdited(questionDTO.getGmtCreate().longValue()!=questionDTO.getGmtModified().longValue());</span>
+<span class="nc bnc" id="L623" title="All 2 branches missed.">        if((questionDTO.getStatus()&amp;1)==1) questionDTO.setEssence(true);</span>
+<span class="nc bnc" id="L624" title="All 2 branches missed.">        if((questionDTO.getStatus()&amp;2)==2) questionDTO.setSticky(true);</span>
+<span class="nc bnc" id="L625" title="All 2 branches missed.">        if(viewUser_id.longValue()!=0L){</span>
+<span class="nc bnc" id="L626" title="All 2 branches missed.">            if(likeService.queryLike(questionDTO.getId(),1,viewUser_id)&gt;0) questionDTO.setFavorite(true);</span>
+<span class="nc bnc" id="L627" title="All 2 branches missed.">            if(userAccountService.isAdminByUserId(viewUser_id)){</span>
+<span class="nc" id="L628">                questionDTO.setCanClassify(true);</span>
+<span class="nc" id="L629">                questionDTO.setCanDelete(true);</span>
+<span class="nc" id="L630">                questionDTO.setCanEssence(true);</span>
+<span class="nc" id="L631">                questionDTO.setCanSticky(true);</span>
+<span class="nc" id="L632">                questionDTO.setCanEdit(true);</span>
+<span class="nc" id="L633">                questionDTO.setCanPromote(true);</span>
+<span class="nc bnc" id="L634" title="All 2 branches missed.">            }else if(viewUser_id.longValue()==questionDTO.getCreator().longValue()){</span>
+<span class="nc" id="L635">                questionDTO.setCanEdit(true);</span>
+<span class="nc" id="L636">                questionDTO.setCanClassify(true);</span>
+<span class="nc" id="L637">                questionDTO.setCanDelete(true);</span>
+            }
+        }
+
+<span class="nc" id="L641">        return questionDTO;</span>
+    }
+
+    public Question getQuestionById(Long id){
+<span class="nc" id="L645">        return questionMapper.selectByPrimaryKey(id);</span>
+    }
+
+    public int updateQuestion(Question question){
+<span class="nc" id="L649">        return questionMapper.updateByPrimaryKeySelective(question);</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

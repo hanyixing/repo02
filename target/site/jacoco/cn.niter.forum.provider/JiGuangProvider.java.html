@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JiGuangProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">JiGuangProvider.java</span></div><h1>JiGuangProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+import cn.jiguang.common.ClientConfig;
+import cn.jiguang.common.ServiceHelper;
+import cn.jiguang.common.connection.ApacheHttpClient;
+import cn.jiguang.common.resp.APIConnectionException;
+import cn.jiguang.common.resp.APIRequestException;
+import cn.jiguang.common.resp.ResponseWrapper;
+import cn.jsms.api.SendSMSResult;
+import cn.jsms.api.ValidSMSResult;
+import cn.jsms.api.account.AccountBalanceResult;
+import cn.jsms.api.account.AppBalanceResult;
+import cn.jsms.api.common.SMSClient;
+import cn.jsms.api.common.model.BatchSMSPayload;
+import cn.jsms.api.common.model.BatchSMSResult;
+import cn.jsms.api.common.model.RecipientPayload;
+import cn.jsms.api.common.model.SMSPayload;
+import cn.jsms.api.schedule.model.ScheduleResult;
+import cn.jsms.api.schedule.model.ScheduleSMSPayload;
+import cn.jsms.api.template.SendTempSMSResult;
+import cn.jsms.api.template.TempSMSResult;
+import cn.jsms.api.template.TemplatePayload;
+import cn.niter.forum.dto.ResultDTO;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import okhttp3.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.crypto.Cipher;
+import java.security.KeyFactory;
+import java.security.PrivateKey;
+import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+
+@Component
+<span class="nc" id="L41">public class JiGuangProvider {</span>
+<span class="nc" id="L42">    protected static final Logger LOG = LoggerFactory.getLogger(JiGuangProvider.class);</span>
+
+    private static String appkey ;
+    @Value(&quot;${jiguang.sms.appkey}&quot;)
+    public  void setAppkey(String appkey) {
+<span class="nc" id="L47">        this.appkey= appkey;</span>
+<span class="nc" id="L48">    }</span>
+
+    private static String masterSecret ;
+    @Value(&quot;${jiguang.sms.masterSecret}&quot;)
+    public  void setMasterSecret(String masterSecret) {
+<span class="nc" id="L53">        this.masterSecret= masterSecret;</span>
+<span class="nc" id="L54">    }</span>
+
+    private static String devKey ;
+    @Value(&quot;${jiguang.devKey}&quot;)
+    public  void setDevKey(String devKey) {
+<span class="nc" id="L59">        this.devKey= devKey;</span>
+<span class="nc" id="L60">    }</span>
+
+    private static String devSecret ;
+    @Value(&quot;${jiguang.devSecret}&quot;)
+    public  void setDevSecret(String devSecret) {
+<span class="nc" id="L65">        this.devSecret= devSecret;</span>
+<span class="nc" id="L66">    }</span>
+
+    private static Integer tempId ;
+    @Value(&quot;${jiguang.sms.tempId}&quot;)
+    public  void setTempId(Integer tempId) {
+<span class="nc" id="L71">        this.tempId= tempId;</span>
+<span class="nc" id="L72">    }</span>
+
+<span class="nc" id="L74">    private static String authorization = &quot;OGY5Mzg2OWI4ZTM0ZWE1MGE4ZWZhMzliOmRiNzY0OTFjMjYwZjQzOGZlMTkzMDgxMw==&quot;;</span>
+<span class="nc" id="L75">    private static String prikey =&quot;MIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBANETgTv06rOHimjCSb/wB8zG1OBXTSJoGYwlW/iky0DBd4ZXsWUX94ouY8dfSRW6syMT6w237QHI5nHxNH8o/ulx9MHfRBfSoZp9GLj3PFIMI9UG3uN+fqF2JaV8xxI2M5aELM4xR2IXDEZH1pLmadOvaDMWyF8DzF+PGiDhdDVzAgMBAAECgYEA0B5/VYSOINm6QF+udB5mVURTYWHlyWsgiy4hKBg6ryImbZdbYYuDAIz/C9Zg9P1dFnzcTVKZ3V3zbtaw8CeJ3mCknoHrMN4KCFkaqoUPyPgqe2yjIt7ZKaa0X8iJo82zW5ATAdWRD5uCJhIRBwE30wJE80MZ3HVrhbS8aQYevEkCQQDuMmHFny+DakuXn+QwDrvJWKO2E08iF2XpkwGtqsyvUSlUf3knuiN7mGDszFebQGFxgb6Ub/34X2Ts9b0WKTUfAkEA4LPvFRroWAayu/FP3zhc0L+KHWP62iAJ5ba6eKriwS5amoqTiPksfblq+eOqLWziyEAVqYQBcHsG6jp30idBLQJAEnLsh7XwpCkTecb0kZRSjyHCbFPKiUVuq0yrkJvuBpYusVC+PYl5PhVrTGv3TRsLcRMvg6e48AfTdVcDMjg22QJACH/l6Ed3SHUgZ6mOGuR35lGIeOoiQAP8O9s4nH3iS+pj9PqO8Bx0yWCtIjyxYDyBK4/5AcuDfmy46z1A8QsZFQJBAJi/aBWJnoYxF15RJp305JpD6qSjiSZH541gOLWOleNb3prvbpWBeCKi1zQXrASw6lC/JR6dw6an8zwREXbL+/Q=&quot;;</span>
+
+    public static void test() throws Exception {
+<span class="nc" id="L78">        String encrypted =&quot;FIV6k62Nkm1Ayc06DT+Y3+88zKP8UrmMQj/XylZC76uX2GNm/5RjStXmBjtu9+XoCknIcVTYJO29JI5m3fJZgMxic13cjcHu5W3Y1TwYVKjikFlzHkLhpTBqVip6Tz1lN6oVAeMpZCH11hba9yK4OWWy/0Z06hJy3IUiitDp6jM=&quot;;</span>
+<span class="nc" id="L79">        String prikey =&quot;MIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBANETgTv06rOHimjCSb/wB8zG1OBXTSJoGYwlW/iky0DBd4ZXsWUX94ouY8dfSRW6syMT6w237QHI5nHxNH8o/ulx9MHfRBfSoZp9GLj3PFIMI9UG3uN+fqF2JaV8xxI2M5aELM4xR2IXDEZH1pLmadOvaDMWyF8DzF+PGiDhdDVzAgMBAAECgYEA0B5/VYSOINm6QF+udB5mVURTYWHlyWsgiy4hKBg6ryImbZdbYYuDAIz/C9Zg9P1dFnzcTVKZ3V3zbtaw8CeJ3mCknoHrMN4KCFkaqoUPyPgqe2yjIt7ZKaa0X8iJo82zW5ATAdWRD5uCJhIRBwE30wJE80MZ3HVrhbS8aQYevEkCQQDuMmHFny+DakuXn+QwDrvJWKO2E08iF2XpkwGtqsyvUSlUf3knuiN7mGDszFebQGFxgb6Ub/34X2Ts9b0WKTUfAkEA4LPvFRroWAayu/FP3zhc0L+KHWP62iAJ5ba6eKriwS5amoqTiPksfblq+eOqLWziyEAVqYQBcHsG6jp30idBLQJAEnLsh7XwpCkTecb0kZRSjyHCbFPKiUVuq0yrkJvuBpYusVC+PYl5PhVrTGv3TRsLcRMvg6e48AfTdVcDMjg22QJACH/l6Ed3SHUgZ6mOGuR35lGIeOoiQAP8O9s4nH3iS+pj9PqO8Bx0yWCtIjyxYDyBK4/5AcuDfmy46z1A8QsZFQJBAJi/aBWJnoYxF15RJp305JpD6qSjiSZH541gOLWOleNb3prvbpWBeCKi1zQXrASw6lC/JR6dw6an8zwREXbL+/Q=&quot;;</span>
+        //String prikey = &quot;MIICdwIBADANBgkqhkiG9w0BAQEFAASCAmEwggJdAgEAAoGBANETgTv06rOHimjCSb/wB8zG1OBXTSJoGYwlW/iky0DBd4ZXsWUX94ouY8dfSRW6syMT6w237QHI5nHxNH8o/ulx9MHfRBfSoZp9GLj3PFIMI9UG3uN+fqF2JaV8xxI2M5aELM4xR2IXDEZH1pLmadOvaDMWyF8DzF+PGiDhdDVzAgMBAAECgYEA0B5/VYSOINm6QF+udB5mVURTYWHlyWsgiy4hKBg6ryImbZdbYYuDAIz/C9Zg9P1dFnzcTVKZ3V3zbtaw8CeJ3mCknoHrMN4KCFkaqoUPyPgqe2yjIt7ZKaa0X8iJo82zW5ATAdWRD5uCJhIRBwE30wJE80MZ3HVrhbS8aQYevEkCQQDuMmHFny+DakuXn+QwDrvJWKO2E08iF2XpkwGtqsyvUSlUf3knuiN7mGDszFebQGFxgb6Ub/34X2Ts9b0WKTUfAkEA4LPvFRroWAayu/FP3zhc0L+KHWP62iAJ5ba6eKriwS5amoqTiPksfblq+eOqLWziyEAVqYQBcHsG6jp30idBLQJAEnLsh7XwpCkTecb0kZRSjyHCbFPKiUVuq0yrkJvuBpYusVC+PYl5PhVrTGv3TRsLcRMvg6e48AfTdVcDMjg22QJACH/l6Ed3SHUgZ6mOGuR35lGIeOoiQAP8O9s4nH3iS+pj9PqO8Bx0yWCtIjyxYDyBK4/5AcuDfmy46z1A8QsZFQJBAJi/aBWJnoYxF15RJp305JpD6qSjiSZH541gOLWOleNb3prvbpWBeCKi1zQXrASw6lC/JR6dw6an8zwREXbL+/Q=&quot;;
+<span class="nc" id="L81">        String result = decrypt(encrypted, prikey);</span>
+
+<span class="nc" id="L83">        System.out.println(result);</span>
+
+  	//testSendSMSCode(&quot;***&quot;);
+    //   testSendValidSMSCode();
+//        testSendVoiceSMSCode();
+     //   testSendTemplateSMS();
+<span class="nc" id="L89">    }</span>
+
+  /*  public static String decrypt(String cryptograph, String prikey) throws Exception {
+        java.security.Security.addProvider(
+                new org.bouncycastle.jce.provider.BouncyCastleProvider()
+        );
+        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(Base64.getDecoder().decode(prikey));
+        PrivateKey privateKey = KeyFactory.getInstance(&quot;RSA&quot;).generatePrivate(keySpec);
+
+        Cipher cipher = Cipher.getInstance(&quot;RSA&quot;);
+        cipher.init(Cipher.DECRYPT_MODE, privateKey);
+
+        byte[] b = Base64.getDecoder().decode(cryptograph);
+        return new String(cipher.doFinal(b));
+    }*/
+
+
+
+    public static Object loginTokenVerify(Object ltvd) {
+<span class="nc" id="L108">        MediaType mediaType = MediaType.get(&quot;application/json; charset=utf-8&quot;);</span>
+<span class="nc" id="L109">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L110">        RequestBody body = RequestBody.create(mediaType, JSON.toJSONString(ltvd));</span>
+<span class="nc" id="L111">        Request request = new Request.Builder()</span>
+<span class="nc" id="L112">                .url(&quot;https://api.verification.jpush.cn/v1/web/loginTokenVerify&quot;)</span>
+<span class="nc" id="L113">                .header(&quot;Authorization&quot;,&quot;Basic &quot;+authorization)</span>
+                //.header(&quot;Content-Type&quot;,&quot;application/json&quot;)
+<span class="nc" id="L115">                .post(body)</span>
+<span class="nc" id="L116">                .build();</span>
+<span class="nc" id="L117">        try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc" id="L118">            String string = response.body().string();</span>
+<span class="nc" id="L119">            JSONObject jsonObject = JSONObject.parseObject(string);</span>
+<span class="nc bnc" id="L120" title="All 2 branches missed.">            if(jsonObject.getInteger(&quot;code&quot;)==8000){</span>
+<span class="nc" id="L121">                return ResultDTO.okOf(decrypt(jsonObject.getString(&quot;phone&quot;), prikey));</span>
+            }else {
+<span class="nc" id="L123">                return ResultDTO.errorOf(jsonObject.getString(&quot;content&quot;));</span>
+            }
+
+
+<span class="nc" id="L127">        } catch (Exception e) {</span>
+<span class="nc" id="L128">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L130">        return null;</span>
+    }
+
+
+    public static String decrypt (String cryptograph, String prikey) throws Exception {
+<span class="nc" id="L135">        PKCS8EncodedKeySpec keySpec = new PKCS8EncodedKeySpec(Base64.getDecoder().decode(prikey));</span>
+<span class="nc" id="L136">        PrivateKey privateKey = KeyFactory.getInstance(&quot;RSA&quot;).generatePrivate(keySpec);</span>
+
+<span class="nc" id="L138">        Cipher cipher=Cipher.getInstance(&quot;RSA&quot;);</span>
+<span class="nc" id="L139">        cipher.init(Cipher.DECRYPT_MODE, privateKey);</span>
+
+<span class="nc" id="L141">        byte [] b = Base64.getDecoder().decode(cryptograph);</span>
+<span class="nc" id="L142">        return new String(cipher.doFinal(b));</span>
+    }
+
+
+    public static String testSendSMSCode(String phone) {
+<span class="nc" id="L147">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L148">        SMSPayload payload = SMSPayload.newBuilder()</span>
+<span class="nc" id="L149">                .setMobileNumber(phone)</span>
+<span class="nc" id="L150">                .setTempId(tempId)</span>
+<span class="nc" id="L151">                .build();</span>
+        try {
+<span class="nc" id="L153">            SendSMSResult res = client.sendSMSCode(payload);</span>
+<span class="nc" id="L154">            System.out.println(res.toString());</span>
+<span class="nc" id="L155">            LOG.info(res.toString());</span>
+<span class="nc" id="L156">            return res.toString();</span>
+<span class="nc" id="L157">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L158">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L159">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L160">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L161">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L162">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L163">        }</span>
+<span class="nc" id="L164">        return &quot;&quot;;</span>
+    }
+
+    public static void testSendSMSWithIHttpClient() {
+<span class="nc" id="L168">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L169">        String authCode = ServiceHelper.getBasicAuthorization(appkey, masterSecret);</span>
+<span class="nc" id="L170">        ApacheHttpClient httpClient = new ApacheHttpClient(authCode, null, ClientConfig.getInstance());</span>
+        // NettyHttpClient httpClient = new NettyHttpClient(authCode, null, ClientConfig.getInstance());
+        // ApacheHttpClient httpClient = new ApacheHttpClient(authCode, null, ClientConfig.getInstance());
+        // 可以切换 HttpClient，默认使用的是 NativeHttpClient
+<span class="nc" id="L174">        client.setHttpClient(httpClient);</span>
+        // 如果使用 NettyHttpClient，发送完请求后要调用 close 方法
+        // client.close();
+<span class="nc" id="L177">        SMSPayload payload = SMSPayload.newBuilder()</span>
+<span class="nc" id="L178">                .setMobileNumber(&quot;13800138000&quot;)</span>
+<span class="nc" id="L179">                .setTempId(1)</span>
+<span class="nc" id="L180">                .build();</span>
+        try {
+<span class="nc" id="L182">            SendSMSResult res = client.sendSMSCode(payload);</span>
+<span class="nc" id="L183">            System.out.println(res.toString());</span>
+<span class="nc" id="L184">            LOG.info(res.toString());</span>
+<span class="nc" id="L185">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L186">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L187">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L188">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L189">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L190">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L191">        }</span>
+<span class="nc" id="L192">    }</span>
+
+    public static String testSendValidSMSCode(String msg_id,String code) {
+<span class="nc" id="L195">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+        try {
+<span class="nc" id="L197">            ValidSMSResult res = client.sendValidSMSCode(msg_id, code);</span>
+<span class="nc" id="L198">            System.out.println(res.toString());</span>
+<span class="nc" id="L199">            LOG.info(res.toString());</span>
+<span class="nc" id="L200">            return res.toString();</span>
+<span class="nc" id="L201">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L202">            e.printStackTrace();</span>
+<span class="nc" id="L203">            System.out.println(e.getMessage());</span>
+<span class="nc" id="L204">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L205">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L206">            e.printStackTrace();</span>
+<span class="nc bnc" id="L207" title="All 2 branches missed.">            if (e.getErrorCode() == 50010) {</span>
+                // do something
+            }
+<span class="nc" id="L210">            System.out.println(e.getStatus() + &quot; errorCode: &quot; + e.getErrorCode() + &quot; &quot; + e.getErrorMessage());</span>
+<span class="nc" id="L211">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L212">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L213">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L214">        }</span>
+<span class="nc" id="L215">        return &quot;&quot;;</span>
+    }
+
+    /**
+     *  The default value of ttl is 60 seconds.
+     */
+    public static void testSendVoiceSMSCode() {
+<span class="nc" id="L222">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L223">        SMSPayload payload = SMSPayload.newBuilder()</span>
+<span class="nc" id="L224">                .setMobileNumber(&quot;13800138000&quot;)</span>
+<span class="nc" id="L225">                .setTTL(90)</span>
+<span class="nc" id="L226">                .build();</span>
+        try {
+<span class="nc" id="L228">            SendSMSResult res = client.sendVoiceSMSCode(payload);</span>
+<span class="nc" id="L229">            LOG.info(res.toString());</span>
+<span class="nc" id="L230">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L231">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L232">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L233">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L234">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L235">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L236">        }</span>
+<span class="nc" id="L237">    }</span>
+
+    public static void testSendTemplateSMS() {
+<span class="nc" id="L240">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L241">        SMSPayload payload = SMSPayload.newBuilder()</span>
+<span class="nc" id="L242">                .setMobileNumber(&quot;&quot;)</span>
+<span class="nc" id="L243">                .setSignId(1)</span>
+<span class="nc" id="L244">                .setTempId(tempId)</span>
+<span class="nc" id="L245">                .addTempPara(&quot;code&quot;, &quot;123456&quot;)</span>
+<span class="nc" id="L246">                .build();</span>
+        try {
+<span class="nc" id="L248">            SendSMSResult res = client.sendTemplateSMS(payload);</span>
+<span class="nc" id="L249">            LOG.info(res.toString());</span>
+<span class="nc" id="L250">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L251">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L252">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L253">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L254">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L255">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L256">        }</span>
+<span class="nc" id="L257">    }</span>
+
+    public static void testSendBatchTemplateSMS() {
+<span class="nc" id="L260">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L261">        List&lt;RecipientPayload&gt; list = new ArrayList&lt;RecipientPayload&gt;();</span>
+<span class="nc" id="L262">        RecipientPayload recipientPayload1 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L263">                .setMobile(&quot;13800138000&quot;)</span>
+<span class="nc" id="L264">                .addTempPara(&quot;code&quot;, &quot;638938&quot;)</span>
+<span class="nc" id="L265">                .build();</span>
+<span class="nc" id="L266">        RecipientPayload recipientPayload2 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L267">                .setMobile(&quot;13800138000&quot;)</span>
+<span class="nc" id="L268">                .addTempPara(&quot;code&quot;, &quot;829302&quot;)</span>
+<span class="nc" id="L269">                .build();</span>
+<span class="nc" id="L270">        list.add(recipientPayload1);</span>
+<span class="nc" id="L271">        list.add(recipientPayload2);</span>
+<span class="nc" id="L272">        RecipientPayload[] recipientPayloads = new RecipientPayload[list.size()];</span>
+<span class="nc" id="L273">        BatchSMSPayload smsPayload = BatchSMSPayload.newBuilder()</span>
+<span class="nc" id="L274">                .setTempId(1)</span>
+<span class="nc" id="L275">                .setRecipients(list.toArray(recipientPayloads))</span>
+<span class="nc" id="L276">                .build();</span>
+        try {
+<span class="nc" id="L278">            BatchSMSResult result = client.sendBatchTemplateSMS(smsPayload);</span>
+<span class="nc" id="L279">            LOG.info(&quot;Got result: &quot; + result);</span>
+<span class="nc" id="L280">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L281">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L282">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L283">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L284">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L285">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L286">        }</span>
+<span class="nc" id="L287">    }</span>
+
+    public static void testSendScheduleSMS() {
+<span class="nc" id="L290">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L291">        ScheduleSMSPayload payload = ScheduleSMSPayload.newBuilder()</span>
+<span class="nc" id="L292">                .setMobileNumber(&quot;13800138000&quot;)</span>
+<span class="nc" id="L293">                .setTempId(1111)</span>
+<span class="nc" id="L294">                .setSendTime(&quot;2017-07-31 16:17:00&quot;)</span>
+<span class="nc" id="L295">                .addTempPara(&quot;number&quot;, &quot;798560&quot;)</span>
+<span class="nc" id="L296">                .build();</span>
+        try {
+<span class="nc" id="L298">            ScheduleResult result = client.sendScheduleSMS(payload);</span>
+<span class="nc" id="L299">            LOG.info(result.toString());</span>
+<span class="nc" id="L300">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L301">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L302">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L303">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L304">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L305">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L306">        }</span>
+<span class="nc" id="L307">    }</span>
+
+    public static void testUpdateScheduleSMS() {
+<span class="nc" id="L310">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L311">        ScheduleSMSPayload payload = ScheduleSMSPayload.newBuilder()</span>
+<span class="nc" id="L312">                .setMobileNumber(&quot;13800138000&quot;)</span>
+<span class="nc" id="L313">                .setTempId(1111)</span>
+<span class="nc" id="L314">                .setSendTime(&quot;2017-07-31 15:00:00&quot;)</span>
+<span class="nc" id="L315">                .addTempPara(&quot;number&quot;, &quot;110110&quot;)</span>
+<span class="nc" id="L316">                .build();</span>
+        try {
+<span class="nc" id="L318">            ScheduleResult result = client.updateScheduleSMS(payload, &quot;dsfd&quot;);</span>
+<span class="nc" id="L319">            LOG.info(result.toString());</span>
+<span class="nc" id="L320">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L321">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L322">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L323">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L324">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L325">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L326">        }</span>
+<span class="nc" id="L327">    }</span>
+
+    public static void testSendBatchScheduleSMS() {
+<span class="nc" id="L330">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L331">        List&lt;RecipientPayload&gt; list = new ArrayList&lt;RecipientPayload&gt;();</span>
+<span class="nc" id="L332">        RecipientPayload recipientPayload1 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L333">                .setMobile(&quot;13800138000&quot;)</span>
+<span class="nc" id="L334">                .addTempPara(&quot;number&quot;, &quot;638938&quot;)</span>
+<span class="nc" id="L335">                .build();</span>
+<span class="nc" id="L336">        RecipientPayload recipientPayload2 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L337">                .setMobile(&quot;13800138001&quot;)</span>
+<span class="nc" id="L338">                .addTempPara(&quot;number&quot;, &quot;829302&quot;)</span>
+<span class="nc" id="L339">                .build();</span>
+<span class="nc" id="L340">        list.add(recipientPayload1);</span>
+<span class="nc" id="L341">        list.add(recipientPayload2);</span>
+<span class="nc" id="L342">        RecipientPayload[] recipientPayloads = new RecipientPayload[list.size()];</span>
+<span class="nc" id="L343">        ScheduleSMSPayload smsPayload = ScheduleSMSPayload.newBuilder()</span>
+<span class="nc" id="L344">                .setSendTime(&quot;2017-07-31 16:00:00&quot;)</span>
+<span class="nc" id="L345">                .setTempId(1245)</span>
+<span class="nc" id="L346">                .setRecipients(list.toArray(recipientPayloads))</span>
+<span class="nc" id="L347">                .build();</span>
+        try {
+<span class="nc" id="L349">            BatchSMSResult result = client.sendBatchScheduleSMS(smsPayload);</span>
+<span class="nc" id="L350">            LOG.info(result.toString());</span>
+<span class="nc" id="L351">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L352">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L353">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L354">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L355">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L356">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L357">        }</span>
+<span class="nc" id="L358">    }</span>
+
+    public static void testUpdateBatchScheduleSMS() {
+<span class="nc" id="L361">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L362">        List&lt;RecipientPayload&gt; list = new ArrayList&lt;RecipientPayload&gt;();</span>
+<span class="nc" id="L363">        RecipientPayload recipientPayload1 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L364">                .setMobile(&quot;13800138000&quot;)</span>
+<span class="nc" id="L365">                .addTempPara(&quot;number&quot;, &quot;328393&quot;)</span>
+<span class="nc" id="L366">                .build();</span>
+<span class="nc" id="L367">        RecipientPayload recipientPayload2 = new RecipientPayload.Builder()</span>
+<span class="nc" id="L368">                .setMobile(&quot;13800138001&quot;)</span>
+<span class="nc" id="L369">                .addTempPara(&quot;number&quot;, &quot;489042&quot;)</span>
+<span class="nc" id="L370">                .build();</span>
+<span class="nc" id="L371">        list.add(recipientPayload1);</span>
+<span class="nc" id="L372">        list.add(recipientPayload2);</span>
+<span class="nc" id="L373">        RecipientPayload[] recipientPayloads = new RecipientPayload[list.size()];</span>
+<span class="nc" id="L374">        ScheduleSMSPayload smsPayload = ScheduleSMSPayload.newBuilder()</span>
+<span class="nc" id="L375">                .setSendTime(&quot;2017-07-31 16:00:00&quot;)</span>
+<span class="nc" id="L376">                .setTempId(1245)</span>
+<span class="nc" id="L377">                .setRecipients(list.toArray(recipientPayloads))</span>
+<span class="nc" id="L378">                .build();</span>
+        try {
+<span class="nc" id="L380">            BatchSMSResult result = client.updateBatchScheduleSMS(smsPayload, &quot;dfs&quot;);</span>
+<span class="nc" id="L381">            LOG.info(result.toString());</span>
+<span class="nc" id="L382">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L383">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L384">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L385">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L386">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L387">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L388">        }</span>
+<span class="nc" id="L389">    }</span>
+
+    public static void testDeleteScheduleSMS() {
+<span class="nc" id="L392">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+        try {
+<span class="nc" id="L394">            ResponseWrapper result = client.deleteScheduleSMS(&quot;sd&quot;);</span>
+<span class="nc" id="L395">            LOG.info(&quot;Response content: &quot; + result.responseContent + &quot; response code: &quot; + result.responseCode);</span>
+<span class="nc" id="L396">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L397">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L398">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L399">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L400">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L401">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L402">        }</span>
+<span class="nc" id="L403">    }</span>
+
+    public static void testGetAccountSMSBalance() {
+<span class="nc" id="L406">        SMSClient client = new SMSClient(devSecret, devKey);</span>
+        try {
+<span class="nc" id="L408">            AccountBalanceResult result = client.getSMSBalance();</span>
+<span class="nc" id="L409">            LOG.info(result.toString());</span>
+<span class="nc" id="L410">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L411">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L412">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L413">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L414">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L415">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L416">        }</span>
+<span class="nc" id="L417">    }</span>
+
+    public static void testGetAppSMSBalance() {
+<span class="nc" id="L420">        SMSClient client = new SMSClient(masterSecret, appkey);</span>
+        try {
+<span class="nc" id="L422">            AppBalanceResult result = client.getAppSMSBalance();</span>
+<span class="nc" id="L423">            LOG.info(result.toString());</span>
+<span class="nc" id="L424">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L425">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L426">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L427">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L428">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L429">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L430">        }</span>
+<span class="nc" id="L431">    }</span>
+
+
+    public void testCreateTemplate() {
+        try {
+<span class="nc" id="L436">            SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L437">            TemplatePayload payload = TemplatePayload.newBuilder()</span>
+<span class="nc" id="L438">                    .setTemplate(&quot;您好，您的验证码是{{code}}，2分钟内有效！&quot;)</span>
+<span class="nc" id="L439">                    .setType(1)</span>
+<span class="nc" id="L440">                    .setTTL(120)</span>
+<span class="nc" id="L441">                    .setRemark(&quot;验证短信&quot;)</span>
+<span class="nc" id="L442">                    .build();</span>
+<span class="nc" id="L443">            SendTempSMSResult result = client.createTemplate(payload);</span>
+<span class="nc" id="L444">            LOG.info(result.toString());</span>
+<span class="nc" id="L445">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L446">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L447">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L448">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L449">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L450">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L451">        }</span>
+<span class="nc" id="L452">    }</span>
+
+    // 只有审核不通过状态的模板才允许修改
+    public void testUpdateTemplate() {
+        try {
+<span class="nc" id="L457">            SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L458">            TemplatePayload payload = TemplatePayload.newBuilder()</span>
+<span class="nc" id="L459">                    .setTempId(12345)</span>
+<span class="nc" id="L460">                    .setTemplate(&quot;您好，您的验证码是{{code}}，2分钟内有效！&quot;)</span>
+<span class="nc" id="L461">                    .setType(1)</span>
+<span class="nc" id="L462">                    .setTTL(120)</span>
+<span class="nc" id="L463">                    .setRemark(&quot;验证短信&quot;)</span>
+<span class="nc" id="L464">                    .build();</span>
+<span class="nc" id="L465">            SendTempSMSResult result = client.updateTemplate(payload, 12345);</span>
+<span class="nc" id="L466">            LOG.info(result.toString());</span>
+<span class="nc" id="L467">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L468">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L469">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L470">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L471">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L472">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L473">        }</span>
+<span class="nc" id="L474">    }</span>
+
+    public void testCheckTemplate() {
+        try {
+<span class="nc" id="L478">            SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L479">            TempSMSResult result = client.checkTemplate(144923);</span>
+<span class="nc" id="L480">            LOG.info(result.toString());</span>
+<span class="nc" id="L481">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L482">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L483">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L484">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L485">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L486">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L487">        }</span>
+<span class="nc" id="L488">    }</span>
+
+    public void testDeleteTemplate() {
+        try {
+<span class="nc" id="L492">            SMSClient client = new SMSClient(masterSecret, appkey);</span>
+<span class="nc" id="L493">            ResponseWrapper result = client.deleteTemplate(144923);</span>
+<span class="nc" id="L494">            LOG.info(result.toString());</span>
+<span class="nc" id="L495">        } catch (APIConnectionException e) {</span>
+<span class="nc" id="L496">            LOG.error(&quot;Connection error. Should retry later. &quot;, e);</span>
+<span class="nc" id="L497">        } catch (APIRequestException e) {</span>
+<span class="nc" id="L498">            LOG.error(&quot;Error response from JPush server. Should review and fix it. &quot;, e);</span>
+<span class="nc" id="L499">            LOG.info(&quot;HTTP Status: &quot; + e.getStatus());</span>
+<span class="nc" id="L500">            LOG.info(&quot;Error Message: &quot; + e.getMessage());</span>
+<span class="nc" id="L501">        }</span>
+<span class="nc" id="L502">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

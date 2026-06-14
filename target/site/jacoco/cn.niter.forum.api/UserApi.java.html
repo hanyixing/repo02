@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.api</a> &gt; <span class="el_source">UserApi.java</span></div><h1>UserApi.java</h1><pre class="source lang-java linenums">package cn.niter.forum.api;
+
+import cn.niter.forum.constant.PageConstant;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserQueryDTO;
+import cn.niter.forum.service.UserService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/7/6 20:54
+ * @site niter.cn
+ */
+@Controller
+@RequestMapping(&quot;/api/user&quot;)
+@Api(tags={&quot;用户接口&quot;})
+<span class="fc" id="L27">public class UserApi {</span>
+
+    @Autowired
+    private UserService userService;
+
+
+
+    @ApiOperation(value = &quot;查询用户&quot;,notes = &quot;根据查询条件来获取用户&quot;)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = &quot;id&quot;, value = &quot;用户id&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = &quot;name&quot;, value = &quot;用户名&quot;,dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = &quot;email&quot;, value = &quot;邮箱&quot;,dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = &quot;phone&quot;, value = &quot;手机号&quot;,dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_NUM, value = &quot;分页页码&quot;, defaultValue = PageConstant.PAGE_NUM_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_SIZE, value = &quot;分页大小，不得超过20&quot;, defaultValue = PageConstant.PAGE_SIZE_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.SORT, value = &quot;排序字段&quot;, defaultValue = PageConstant.PAGE_SORT_DEFAULT, dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = PageConstant.ORDER, value = &quot;排序方向&quot;, defaultValue = PageConstant.PAGE_ORDER_DEFAULT, dataType = &quot;String&quot;)
+    })
+    @ResponseBody
+    @GetMapping(value = &quot;/list&quot;)
+    public Object commentList(
+            @RequestParam(value = &quot;id&quot;, required = false) Long id
+            ,@RequestParam(value = &quot;name&quot;, required = false) String name
+            ,@RequestParam(value = &quot;email&quot;, required = false) String email
+            ,@RequestParam(value = &quot;phone&quot;, required = false) String phone
+            ,@RequestParam(value = PageConstant.PAGE_NUM, required = false, defaultValue = PageConstant.PAGE_NUM_DEFAULT) Integer page
+            ,@RequestParam(value = PageConstant.PAGE_SIZE, required = false, defaultValue = PageConstant.PAGE_SIZE_DEFAULT) Integer size
+            ,@RequestParam(value = PageConstant.SORT, required = false, defaultValue = PageConstant.PAGE_SORT_DEFAULT) String sort
+            ,@RequestParam(value = PageConstant.ORDER, required = false, defaultValue = PageConstant.PAGE_ORDER_DEFAULT) String order
+
+    ) {
+<span class="fc" id="L58">        UserQueryDTO userQueryDTO = new UserQueryDTO();</span>
+<span class="fc" id="L59">        userQueryDTO.setId(id);</span>
+<span class="fc" id="L60">        userQueryDTO.setName(name);</span>
+<span class="fc" id="L61">        userQueryDTO.setEmail(email);</span>
+<span class="fc" id="L62">        userQueryDTO.setPhone(phone);</span>
+<span class="fc" id="L63">        userQueryDTO.setPage(page);</span>
+<span class="fc" id="L64">        userQueryDTO.setSize(size);</span>
+<span class="fc" id="L65">        userQueryDTO.setSort(sort);</span>
+<span class="fc" id="L66">        userQueryDTO.setOrder(order);</span>
+<span class="fc" id="L67">        userQueryDTO.convert();</span>
+<span class="fc" id="L68">        return ResultDTO.okOf(userService.list(userQueryDTO));</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

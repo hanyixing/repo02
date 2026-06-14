@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AppUserCache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.cache</a> &gt; <span class="el_source">AppUserCache.java</span></div><h1>AppUserCache.java</h1><pre class="source lang-java linenums">package cn.niter.forum.cache;
+
+
+import lombok.Data;
+import net.jodah.expiringmap.ExpirationPolicy;
+import net.jodah.expiringmap.ExpiringMap;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
+
+@Component
+<span class="nc bnc" id="L12" title="All 14 branches missed.">@Data</span>
+public class AppUserCache {
+<span class="nc" id="L14">    ExpiringMap&lt;String,String&gt; map = ExpiringMap.builder()</span>
+<span class="nc" id="L15">            .maxSize(100)//最大容量，防止恶意注入</span>
+<span class="nc" id="L16">            .expiration(1, TimeUnit.MINUTES)//过期时间1分钟</span>
+<span class="nc" id="L17">            .expirationPolicy(ExpirationPolicy.ACCESSED)</span>
+<span class="nc" id="L18">            .variableExpiration()</span>
+<span class="nc" id="L19">            .build();</span>
+
+    public void put(String loginId,String token){
+<span class="nc" id="L22">           map.put(loginId,token);</span>
+<span class="nc" id="L23">    }</span>
+
+    public String get(String loginId){
+<span class="nc" id="L26">          return map.get(loginId);</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

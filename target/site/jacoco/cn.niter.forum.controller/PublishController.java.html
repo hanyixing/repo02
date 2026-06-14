@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PublishController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">PublishController.java</span></div><h1>PublishController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.cache.TagCache;
+import cn.niter.forum.dto.QuestionDTO;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.model.Question;
+import cn.niter.forum.provider.BaiduCloudProvider;
+import cn.niter.forum.service.QuestionService;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import javax.servlet.http.HttpServletRequest;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L32">public class PublishController {</span>
+    @Autowired
+    private QuestionService questionService;
+    @Autowired
+    private BaiduCloudProvider baiduCloudProvider;
+
+    @UserLoginToken
+    @GetMapping(&quot;p/publish&quot;)
+    public String publish2(Model model) {
+<span class="nc" id="L41">        model.addAttribute(&quot;tags&quot;, TagCache.get());</span>
+<span class="nc" id="L42">        return &quot;p/add&quot;;</span>
+    }
+
+    @UserLoginToken
+    @PostMapping(&quot;p/publish&quot;)
+    public String doPublish2(
+            @RequestParam(&quot;title&quot;) String title,
+            @RequestParam(value = &quot;description&quot;, required = false) String description,
+            @RequestParam(&quot;tag&quot;) String tag,
+            @RequestParam(&quot;column2&quot;) Integer column2,
+            @RequestParam(&quot;permission&quot;) Integer permission,
+            @RequestParam(&quot;id&quot;) Long id,
+            HttpServletRequest request,
+            Model model
+    ){
+
+<span class="nc" id="L58">        String defaultDescription = &quot;&lt;p id=\&quot;descriptionP\&quot;&gt;&lt;/p&gt;&quot;;</span>
+<span class="nc" id="L59">        description = description.replaceAll(&quot;&lt;p id=\&quot;descriptionP\&quot;&gt;&lt;/p&gt;&quot;, &quot;&quot;); //剔出每次编辑产生的冗余p标签</span>
+<span class="nc" id="L60">        title = title.trim();</span>
+<span class="nc" id="L61">        tag = tag.trim();</span>
+<span class="nc" id="L62">        model.addAttribute(&quot;title&quot;,title);</span>
+<span class="nc" id="L63">        model.addAttribute(&quot;tag&quot;,tag);</span>
+<span class="nc" id="L64">        model.addAttribute(&quot;tags&quot;, TagCache.get());</span>
+<span class="nc" id="L65">        model.addAttribute(&quot;column2&quot;, column2);</span>
+<span class="nc" id="L66">        model.addAttribute(&quot;id&quot;, id);</span>
+<span class="nc" id="L67">        model.addAttribute(&quot;navtype&quot;, &quot;publishnav&quot;);</span>
+<span class="nc" id="L68">        model.addAttribute(&quot;permission&quot;, permission);</span>
+<span class="nc" id="L69">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //UserAccount userAccount = (UserAccount)request.getSession().getAttribute(&quot;userAccount&quot;);
+
+      /*  if(user==null) {
+            model.addAttribute(&quot;error&quot;,&quot;用户未登陆&quot;);
+            model.addAttribute(&quot;description&quot;, description);
+            return &quot;p/add&quot;;
+        }*/
+
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        if (StringUtils.isBlank(title)) {</span>
+<span class="nc" id="L79">            model.addAttribute(&quot;error&quot;, &quot;标题不能为空&quot;);</span>
+<span class="nc" id="L80">            return &quot;p/add&quot;;</span>
+        }
+<span class="nc bnc" id="L82" title="All 4 branches missed.">        if (description == null || defaultDescription.equals(description)) {</span>
+<span class="nc" id="L83">            model.addAttribute(&quot;error&quot;, &quot;问题补充不能为空&quot;);</span>
+<span class="nc" id="L84">            return &quot;p/add&quot;;</span>
+        }
+<span class="nc bnc" id="L86" title="All 2 branches missed.">        if (StringUtils.isBlank(tag)) {</span>
+<span class="nc" id="L87">            model.addAttribute(&quot;error&quot;, &quot;标签不能为空&quot;);</span>
+<span class="nc" id="L88">            return &quot;p/add&quot;;</span>
+        }
+        //审核
+<span class="nc" id="L91">        ResultDTO resultDTO = baiduCloudProvider.getTextCensorReult(questionService.getTextDescriptionFromHtml(title+description+tag));</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        if(resultDTO.getCode()!=1){</span>
+<span class="nc" id="L93">            model.addAttribute(&quot;error&quot;,resultDTO.getMessage());</span>
+<span class="nc" id="L94">            model.addAttribute(&quot;description&quot;, description);</span>
+<span class="nc" id="L95">            return &quot;p/add&quot;;</span>
+        }
+//如果无需限制标签规范或者允许用户自定义标签，那么删掉下面这段代码就可以了
+      /*  String invalid = TagCache.filterInvalid(tag);
+        if (StringUtils.isNotBlank(invalid)) {
+            model.addAttribute(&quot;error&quot;, &quot;输入非法标签:&quot; + invalid);
+            return &quot;p/publish&quot;;
+        }*/
+
+<span class="nc" id="L104">        Question question = new Question();</span>
+<span class="nc" id="L105">        question.setPermission(permission);</span>
+<span class="nc" id="L106">        question.setColumn2(column2);</span>
+<span class="nc" id="L107">        question.setTitle(title);</span>
+<span class="nc" id="L108">        question.setDescription(description);</span>
+<span class="nc" id="L109">        question.setTag(tag);</span>
+<span class="nc" id="L110">        question.setCreator(user.getId());</span>
+<span class="nc" id="L111">        question.setId(id);</span>
+        //question.setGmtCreate(System.currentTimeMillis());
+        //question.setGmtModified(question.getGmtCreate());
+        // questionMapper.creat(question);
+<span class="nc" id="L115">        questionService.createOrUpdate(question,user);</span>
+<span class="nc" id="L116">        return &quot;redirect:/forum&quot;;</span>
+    }
+
+    @GetMapping(&quot;p/publish/{id}&quot;)
+    public String edit2(@PathVariable(name = &quot;id&quot;) Long id,
+                       Model model,
+                       HttpServletRequest request){
+<span class="nc" id="L123">        QuestionDTO question = questionService.getById(id,0L);</span>
+<span class="nc" id="L124">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L125" title="All 2 branches missed.">        if (question.getCreator().longValue() != user.getId().longValue() ){</span>
+<span class="nc" id="L126">            throw new CustomizeException(CustomizeErrorCode.CAN_NOT_EDIT_QUESTION);</span>
+        }
+<span class="nc" id="L128">        model.addAttribute(&quot;title&quot;, question.getTitle());</span>
+<span class="nc" id="L129">        model.addAttribute(&quot;description&quot;, question.getDescription());</span>
+<span class="nc" id="L130">        model.addAttribute(&quot;column2&quot;, question.getColumn2());</span>
+<span class="nc" id="L131">        model.addAttribute(&quot;tag&quot;, question.getTag());</span>
+<span class="nc" id="L132">        model.addAttribute(&quot;id&quot;, question.getId());</span>
+<span class="nc" id="L133">        model.addAttribute(&quot;tags&quot;, TagCache.get());</span>
+<span class="nc" id="L134">        model.addAttribute(&quot;navtype&quot;, &quot;publishnav&quot;);</span>
+<span class="nc" id="L135">        return &quot;p/add&quot;;</span>
+    }
+
+
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

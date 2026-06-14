@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QqProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">QqProvider.java</span></div><h1>QqProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+import cn.niter.forum.dto.QqAccessTokenDTO;
+import cn.niter.forum.dto.QqUserDTO;
+import cn.niter.forum.mapper.UserMapper;
+import cn.niter.forum.model.User;
+import cn.niter.forum.model.UserExample;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import okhttp3.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.util.List;
+
+@Component
+<span class="nc" id="L18">public class QqProvider {</span>
+    @Autowired
+    private UserMapper userMapper;
+
+
+    public String getAccessToken(QqAccessTokenDTO qqAccessTokenDTO) {
+<span class="nc" id="L24">        MediaType mediaType = MediaType.get(&quot;application/x-www-form-urlencoded; charset=utf-8&quot;);</span>
+<span class="nc" id="L25">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L26">        String s = &quot;grant_type=&quot;+qqAccessTokenDTO.getGrant_type()+&quot;&amp;code=&quot;+qqAccessTokenDTO.getCode()+&quot;&amp;client_id=&quot;+qqAccessTokenDTO.getClient_id()+&quot;&amp;client_secret=&quot;+qqAccessTokenDTO.getClient_secret()+&quot;&amp;redirect_uri=&quot;+qqAccessTokenDTO.getRedirect_uri();</span>
+<span class="nc" id="L27">        RequestBody body = RequestBody.create(mediaType, s);</span>
+<span class="nc" id="L28">        Request request = new Request.Builder()</span>
+<span class="nc" id="L29">                .url(&quot;https://graph.qq.com/oauth2.0/token&quot;)</span>
+<span class="nc" id="L30">                .post(body)</span>
+<span class="nc" id="L31">                .build();</span>
+<span class="nc" id="L32">        try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc" id="L33">            String string = response.body().string();</span>
+<span class="nc" id="L34">            System.out.println(string);</span>
+<span class="nc" id="L35">            return string;</span>
+<span class="nc" id="L36">        } catch (Exception e) {</span>
+<span class="nc" id="L37">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L39">        return null;</span>
+    }
+
+    public String getOpenID(String accessToken) {
+
+
+<span class="nc" id="L45">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L46">        Request request = new Request.Builder()</span>
+<span class="nc" id="L47">                .url(&quot;https://graph.qq.com/oauth2.0/me?access_token=&quot; + accessToken)</span>
+<span class="nc" id="L48">                .build();</span>
+        try {
+<span class="nc" id="L50">            Response response = client.newCall(request).execute();</span>
+<span class="nc" id="L51">            String string = response.body().string();</span>
+<span class="nc" id="L52">            String jsonString = string.split(&quot; &quot;)[1].split(&quot; &quot;)[0];</span>
+            //System.out.println(jsonString);
+<span class="nc" id="L54">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+<span class="nc" id="L55">            String openid = obj.getString(&quot;openid&quot;);</span>
+            //System.out.println(openid);
+<span class="nc" id="L57">            return openid;</span>
+<span class="nc" id="L58">        } catch (IOException e) {</span>
+        }
+<span class="nc" id="L60">        return null;</span>
+
+    }
+
+
+    public String getUnionId(String accessToken) {
+
+
+<span class="nc" id="L68">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L69">        Request request = new Request.Builder()</span>
+<span class="nc" id="L70">                .url(&quot;https://graph.qq.com/oauth2.0/me?access_token=&quot; + accessToken+&quot;&amp;unionid=1&quot;)</span>
+<span class="nc" id="L71">                .build();</span>
+        try {
+<span class="nc" id="L73">            Response response = client.newCall(request).execute();</span>
+<span class="nc" id="L74">            String string = response.body().string();</span>
+<span class="nc" id="L75">            System.out.println(&quot;rs:&quot;+string);</span>
+<span class="nc" id="L76">            String jsonString = string.split(&quot; &quot;)[1].split(&quot; &quot;)[0];</span>
+<span class="nc" id="L77">            System.out.println(jsonString);</span>
+<span class="nc" id="L78">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+            //String openid = obj.getString(&quot;openid&quot;);
+            //String client_id = obj.getString(&quot;client_id&quot;);
+<span class="nc" id="L81">            String unionid = obj.getString(&quot;unionid&quot;);</span>
+<span class="nc" id="L82">            System.out.println(unionid);</span>
+<span class="nc" id="L83">            return unionid;</span>
+<span class="nc" id="L84">        } catch (IOException e) {</span>
+        }
+<span class="nc" id="L86">        return null;</span>
+
+    }
+
+    public void allOpenIdtoUnionId(String client_id) {
+<span class="nc" id="L91">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L92">        userExample.createCriteria().andQqAccountIdIsNotNull().andIdGreaterThan(100L);</span>
+<span class="nc" id="L93">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+        //System.out.println(&quot;size:&quot;+users.size());
+        //System.out.println(&quot;openid:&quot;+users.get(0).getQqAccountId());
+       // String unionid = openIdtoUnionId(users.get(0).getQqAccountId(),client_id);
+       // System.out.println(unionid);
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        for (User user : users) {</span>
+<span class="nc" id="L99">            String unionid = openIdtoUnionId(user.getQqAccountId(),client_id);</span>
+<span class="nc bnc" id="L100" title="All 2 branches missed.">            if(unionid==null) System.out.println(&quot;uid为null的openid：&quot;+user.getQqAccountId());</span>
+            else{
+<span class="nc" id="L102">                user.setQqAccountId(unionid);</span>
+<span class="nc" id="L103">                userMapper.updateByPrimaryKey(user);</span>
+            }
+<span class="nc" id="L105">            System.out.println(unionid);</span>
+<span class="nc" id="L106">        }</span>
+<span class="nc" id="L107">    }</span>
+
+    public String openIdtoUnionId(String openId,String client_id) {
+<span class="nc" id="L110">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L111">        Request request = new Request.Builder()</span>
+<span class="nc" id="L112">                .url(&quot;https://graph.qq.com/oauth2.0/get_unionid?openid=&quot;+openId+&quot;&amp;client_id=&quot;+client_id)</span>
+<span class="nc" id="L113">                .build();</span>
+        try {
+<span class="nc" id="L115">            Response response = client.newCall(request).execute();</span>
+<span class="nc" id="L116">            String string = response.body().string();</span>
+            //System.out.println(&quot;rs:&quot;+string);
+<span class="nc" id="L118">            String jsonString = string.split(&quot; &quot;)[1].split(&quot; &quot;)[0];</span>
+            //System.out.println(jsonString);
+<span class="nc" id="L120">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+            //String openid = obj.getString(&quot;openid&quot;);
+            //String client_id = obj.getString(&quot;client_id&quot;);
+           // String unionid = obj.getString(&quot;unionid&quot;);
+            //System.out.println(obj.getString(&quot;unionid&quot;));
+<span class="nc" id="L125">            return obj.getString(&quot;unionid&quot;);</span>
+<span class="nc" id="L126">        } catch (IOException e) {</span>
+<span class="nc" id="L127">            return null;</span>
+        }
+
+    }
+
+
+    public QqUserDTO getUser(String accessToken, String oauth_consumer_key,String openid) {
+
+
+<span class="nc" id="L136">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L137">        Request request = new Request.Builder()</span>
+<span class="nc" id="L138">                .url(&quot;https://graph.qq.com/user/get_user_info?access_token=&quot; + accessToken+&quot;&amp;oauth_consumer_key=&quot;+oauth_consumer_key +&quot;&amp;openid=&quot;+openid)</span>
+<span class="nc" id="L139">                .build();</span>
+        try {
+<span class="nc" id="L141">            Response response = client.newCall(request).execute();</span>
+<span class="nc" id="L142">            String string = response.body().string();</span>
+<span class="nc" id="L143">            System.out.println(string);</span>
+<span class="nc" id="L144">            QqUserDTO qqUserDTO = JSON.parseObject(string, QqUserDTO.class);</span>
+<span class="nc" id="L145">            qqUserDTO.setOpenId(openid);</span>
+<span class="nc" id="L146">            return qqUserDTO;</span>
+<span class="nc" id="L147">        } catch (IOException e) {</span>
+<span class="nc" id="L148">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L150">        return null;</span>
+
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

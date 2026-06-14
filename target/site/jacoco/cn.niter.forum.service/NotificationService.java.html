@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">NotificationService.java</span></div><h1>NotificationService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.NotificationDTO;
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.enums.NotificationStatusEnum;
+import cn.niter.forum.enums.NotificationTypeEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.NotificationMapper;
+import cn.niter.forum.model.Notification;
+import cn.niter.forum.model.NotificationExample;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+@Service
+<span class="nc" id="L23">public class NotificationService {</span>
+
+    @Autowired
+    private NotificationMapper notificationMapper;
+
+    public PaginationDTO list(Long userId, Integer page, Integer size) {
+
+<span class="nc" id="L30">        PaginationDTO&lt;NotificationDTO&gt; paginationDTO = new PaginationDTO&lt;&gt;();</span>
+
+        Integer totalPage;
+
+<span class="nc" id="L34">        NotificationExample notificationExample = new NotificationExample();</span>
+
+<span class="nc" id="L36">        notificationExample.createCriteria()</span>
+<span class="nc" id="L37">                .andReceiverEqualTo(userId);</span>
+<span class="nc" id="L38">        Integer totalCount = (int) notificationMapper.countByExample(notificationExample);</span>
+
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L41">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L43">            totalPage = totalCount / size + 1;</span>
+        }
+<span class="nc bnc" id="L45" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L46">            page = totalPage;</span>
+        }
+<span class="nc bnc" id="L48" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L49">            page = 1;</span>
+        }
+
+<span class="nc" id="L52">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc" id="L53">        paginationDTO.setPagination(totalPage, page);</span>
+
+        //size*(page-1)
+<span class="nc" id="L56">        Integer offset = size * (page - 1);</span>
+<span class="nc" id="L57">        NotificationExample example = new NotificationExample();</span>
+
+<span class="nc" id="L59">            example.createCriteria()</span>
+<span class="nc" id="L60">                .andReceiverEqualTo(userId);</span>
+<span class="nc" id="L61">        example.setOrderByClause(&quot;gmt_create desc&quot;);</span>
+
+<span class="nc" id="L63">        List&lt;Notification&gt; notifications = notificationMapper.selectByExampleWithRowbounds(example, new RowBounds(offset, size));</span>
+
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if (notifications.size() == 0) {</span>
+<span class="nc" id="L66">            return paginationDTO;</span>
+        }
+
+<span class="nc" id="L69">        List&lt;NotificationDTO&gt; notificationDTOS = new ArrayList&lt;&gt;();</span>
+
+<span class="nc bnc" id="L71" title="All 2 branches missed.">        for (Notification notification : notifications) {</span>
+<span class="nc" id="L72">            NotificationDTO notificationDTO = new NotificationDTO();</span>
+<span class="nc" id="L73">            BeanUtils.copyProperties(notification, notificationDTO);</span>
+<span class="nc" id="L74">            notificationDTO.setTypeName(NotificationTypeEnum.nameOfType(notification.getType()));</span>
+            //System.out.println(notificationDTO.getId()+notificationDTO.getType()+notificationDTO.getTypeName());
+<span class="nc" id="L76">            notificationDTOS.add(notificationDTO);</span>
+<span class="nc" id="L77">        }</span>
+<span class="nc" id="L78">        paginationDTO.setData(notificationDTOS);</span>
+<span class="nc" id="L79">        return paginationDTO;</span>
+    }
+
+    public Long unreadCount(Long userId) {
+<span class="nc" id="L83">        NotificationExample notificationExample = new NotificationExample();</span>
+<span class="nc" id="L84">        notificationExample.createCriteria()</span>
+<span class="nc" id="L85">                .andReceiverEqualTo(userId)</span>
+<span class="nc" id="L86">                .andStatusEqualTo(NotificationStatusEnum.UNREAD.getStatus());</span>
+<span class="nc" id="L87">        return notificationMapper.countByExample(notificationExample);</span>
+    }
+
+    public NotificationDTO read(Long id, UserDTO user) {
+<span class="nc" id="L91">        Notification notification = notificationMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        if (notification == null) {</span>
+<span class="nc" id="L93">            throw new CustomizeException(CustomizeErrorCode.NOTIFICATION_NOT_FOUND);</span>
+        }
+<span class="nc bnc" id="L95" title="All 2 branches missed.">        if (!Objects.equals(notification.getReceiver(), user.getId())) {//接受者并不是当前用户</span>
+<span class="nc" id="L96">            throw new CustomizeException(CustomizeErrorCode.READ_NOTIFICATION_FAIL);</span>
+        }
+
+<span class="nc" id="L99">        notification.setStatus(NotificationStatusEnum.READ.getStatus());</span>
+<span class="nc" id="L100">        notificationMapper.updateByPrimaryKey(notification);</span>
+
+<span class="nc" id="L102">        NotificationDTO notificationDTO = new NotificationDTO();</span>
+<span class="nc" id="L103">        BeanUtils.copyProperties(notification, notificationDTO);</span>
+<span class="nc" id="L104">        notificationDTO.setTypeName(NotificationTypeEnum.nameOfType(notification.getType()));</span>
+<span class="nc" id="L105">        return notificationDTO;</span>
+    }
+
+    public int removeAllByUserId(Long id){
+<span class="nc" id="L109">        NotificationExample notificationExample = new NotificationExample();</span>
+<span class="nc" id="L110">        notificationExample.createCriteria().andReceiverEqualTo(id);</span>
+<span class="nc" id="L111">        return notificationMapper.deleteByExample(notificationExample);</span>
+
+    }
+
+    public int removeById(Long id){
+<span class="nc" id="L116">        return notificationMapper.deleteByPrimaryKey(id);</span>
+    }
+
+    public int readAllByUserId(Long id){
+<span class="nc" id="L120">        NotificationExample notificationExample = new NotificationExample();</span>
+<span class="nc" id="L121">        notificationExample.createCriteria().andReceiverEqualTo(id).andStatusEqualTo(0);</span>
+<span class="nc" id="L122">        Notification notification = new Notification();</span>
+<span class="nc" id="L123">        notification.setStatus(1);</span>
+<span class="nc" id="L124">        return notificationMapper.updateByExampleSelective(notification,notificationExample);</span>
+
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

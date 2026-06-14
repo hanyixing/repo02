@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NewsColumnEnum.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.enums</a> &gt; <span class="el_source">NewsColumnEnum.java</span></div><h1>NewsColumnEnum.java</h1><pre class="source lang-java linenums">package cn.niter.forum.enums;
+
+<span class="nc" id="L3">public enum NewsColumnEnum {</span>
+<span class="nc" id="L4">    NEWS_COLUMN_HULIANWANG(1,&quot;5572a109b3cdc86cf39001e3&quot;,&quot;互联网&quot;),</span>
+<span class="nc" id="L5">    NEWS_COLUMN_KEJI(2,&quot;5572a10ab3cdc86cf39001f4&quot;,&quot;科技&quot;),</span>
+<span class="nc" id="L6">    NEWS_COLUMN_DIANNAO(3,&quot;5572a10bb3cdc86cf39001f6&quot;,&quot;电脑&quot;),</span>
+<span class="nc" id="L7">    NEWS_COLUMN_SHUMA(4,&quot;5572a10bb3cdc86cf39001f5&quot;,&quot;数码&quot;),</span>
+<span class="nc" id="L8">    NEWS_COLUMN_KEPU(5,&quot;572a10bb3cdc86cf39001f7&quot;,&quot;科普&quot;),</span>
+<span class="nc" id="L9">    NEWS_COLUMN_TIYU(6,&quot;5572a109b3cdc86cf39001e6&quot;,&quot;体育&quot;),</span>
+<span class="nc" id="L10">    NEWS_COLUMN_YULE(7,&quot;5572a108b3cdc86cf39001d5&quot;,&quot;娱乐&quot;),</span>
+<span class="nc" id="L11">    NEWS_COLUMN_GUONEI(8,&quot;5572a108b3cdc86cf39001cd&quot;,&quot;国内&quot;),</span>
+    ;
+    private Integer code;
+    private String strId;
+    private String name;
+
+
+    public String getStrId() {
+<span class="nc" id="L19">        return strId;</span>
+    }
+
+    public Integer getCode() {
+<span class="nc" id="L23">        return code;</span>
+    }
+
+    public String getName() {
+<span class="nc" id="L27">        return name;</span>
+    }
+
+    public static Integer strIdToCode(String strId) {
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        for (NewsColumnEnum value : NewsColumnEnum.values()) {</span>
+<span class="nc bnc" id="L32" title="All 2 branches missed.">            if(strId.equals(value.getStrId())) return value.getCode();</span>
+        }
+<span class="nc" id="L34">        return 0;</span>
+    }
+
+    public static String codeToName(Integer code) {
+<span class="nc bnc" id="L38" title="All 2 branches missed.">        for (NewsColumnEnum value : NewsColumnEnum.values()) {</span>
+<span class="nc bnc" id="L39" title="All 2 branches missed.">            if(code==value.getCode()) return value.getName();</span>
+        }
+<span class="nc" id="L41">        return &quot;其它&quot;;</span>
+    }
+
+<span class="nc" id="L44">    NewsColumnEnum(Integer code,String strId,String name){</span>
+<span class="nc" id="L45">        this.code = code;</span>
+<span class="nc" id="L46">        this.strId = strId;</span>
+<span class="nc" id="L47">        this.name = name;</span>
+<span class="nc" id="L48">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

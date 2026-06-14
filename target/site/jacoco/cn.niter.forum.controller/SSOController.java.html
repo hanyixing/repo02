@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SSOController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">SSOController.java</span></div><h1>SSOController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+
+import cn.niter.forum.cache.AppUserCache;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.model.User;
+import cn.niter.forum.model.UserAccount;
+import cn.niter.forum.service.UserAccountService;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.TokenUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 17:32
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L33">public class SSOController {</span>
+    @Value(&quot;${vaptcha.vid}&quot;)
+    private String vaptcha_vid;
+    @Value(&quot;${sms.enable}&quot;)
+    private Integer smsEnable;
+    @Autowired
+    private AppUserCache appUserCache;
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserAccountService userAccountService;
+    @Autowired
+    private TokenUtils tokenUtils;
+
+    @RequestMapping(&quot;/sso/{action}&quot;)
+    public String aouth(HttpServletRequest request,
+                         HttpServletResponse response,
+                        @PathVariable(name = &quot;action&quot;) String action,
+                        Model model) {
+       // System.out.println(&quot;请求&quot;+request.getAttribute(&quot;isOk&quot;));
+       // if(isOk==null) return &quot;redirect:/&quot;;
+        //System.out.println(isOk);
+<span class="nc" id="L56">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L57" title="All 2 branches missed.">        if(user != null) {</span>
+<span class="nc" id="L58">            return &quot;redirect:/forum&quot;;</span>
+        }
+<span class="nc" id="L60">        model.addAttribute(&quot;vaptcha_vid&quot;, vaptcha_vid);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if(&quot;login&quot;.equals(action)){</span>
+<span class="nc" id="L62">            model.addAttribute(&quot;initOssType&quot;, 3);</span>
+<span class="nc" id="L63">            model.addAttribute(&quot;section&quot;, &quot;login&quot;);</span>
+<span class="nc" id="L64">            model.addAttribute(&quot;sectionName&quot;, &quot;登录&quot;);</span>
+           // return &quot;/user/login&quot;;
+        }
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        else if(&quot;register&quot;.equals(action)){</span>
+<span class="nc" id="L68">            model.addAttribute(&quot;initOssType&quot;, 2);</span>
+<span class="nc" id="L69">            model.addAttribute(&quot;section&quot;, &quot;register&quot;);</span>
+<span class="nc" id="L70">            model.addAttribute(&quot;sectionName&quot;, &quot;注册&quot;);</span>
+          //  return &quot;/user/reg&quot;;
+        }
+<span class="nc bnc" id="L73" title="All 2 branches missed.">        else if(&quot;reset&quot;.equals(action)){</span>
+<span class="nc" id="L74">            model.addAttribute(&quot;initOssType&quot;, 2);</span>
+<span class="nc" id="L75">            model.addAttribute(&quot;section&quot;, &quot;register&quot;);</span>
+<span class="nc" id="L76">            model.addAttribute(&quot;sectionName&quot;, &quot;重置密码&quot;);</span>
+            //  return &quot;/user/reg&quot;;
+        }
+        else {
+<span class="nc" id="L80">            return &quot;redirect:/forum&quot;;</span>
+        }
+<span class="nc" id="L82">        model.addAttribute(&quot;smsEnable&quot;, smsEnable);</span>
+<span class="nc" id="L83">       return &quot;user/sso&quot;;</span>
+    }
+
+    @RequestMapping(&quot;/sso/appConfirm&quot;)
+    public String qrcodeStr(HttpServletRequest request,
+                        HttpServletResponse response,
+                        @RequestParam(name = &quot;qrcodeStr&quot;) String qrcodeStr,
+                        Model model) {
+<span class="nc" id="L91">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L92" title="All 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L93">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L95">            model.addAttribute(&quot;qrcodeStr&quot;, qrcodeStr);</span>
+           // System.out.println(&quot;qrcodeStr:&quot;+qrcodeStr);
+<span class="nc" id="L97">            return &quot;user/appConfirm&quot;;</span>
+    }
+
+    @PostMapping(&quot;/sso/putQrcodeStr&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; putQrcodeStr(HttpServletRequest request,
+                                                   @RequestParam(name = &quot;qrcodeStr&quot;) String qrcodeStr) {
+
+<span class="nc" id="L105">        UserDTO loginUser = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (loginUser == null) {</span>
+<span class="nc" id="L107">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+
+<span class="nc" id="L110">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L111">        User user=userService.selectUserByUserId(loginUser.getId());</span>
+<span class="nc" id="L112">        UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L113">        BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L114">        UserAccount userAccount = userAccountService.selectUserAccountByUserId(user.getId());</span>
+<span class="nc" id="L115">        userDTO.setGroupId(userAccount.getGroupId());</span>
+<span class="nc" id="L116">        userDTO.setVipRank(userAccount.getVipRank());</span>
+       // String token = user.getToken();
+        //System.out.println(&quot;token:&quot;+token);
+<span class="nc" id="L119">        appUserCache.put(qrcodeStr,tokenUtils.getToken(userDTO));</span>
+       // System.out.println(&quot;cachetoken:&quot;+appUserCache.get(qrcodeStr));
+<span class="nc" id="L121">        map.put(&quot;success&quot;,1);</span>
+<span class="nc" id="L122">        return map;</span>
+
+    }
+
+    @GetMapping(&quot;/sso/appConfirmResult&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; appConfirmResult(HttpServletRequest request,
+                                           @RequestParam(name = &quot;qrcodeStr&quot;) String qrcodeStr) {
+
+         //System.out.println(&quot;qrcodeStr2:&quot;+qrcodeStr);
+<span class="nc" id="L132">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L133">        String token = appUserCache.get(qrcodeStr);</span>
+<span class="nc bnc" id="L134" title="All 4 branches missed.">        if(token==null||&quot;&quot;.equals(token))</span>
+<span class="nc" id="L135">                  map.put(&quot;success&quot;,0);</span>
+        else{
+<span class="nc" id="L137">            map.put(&quot;success&quot;,1);</span>
+<span class="nc" id="L138">            map.put(&quot;token&quot;,token);</span>
+           // System.out.println(&quot;token2:&quot;+token);
+        }
+<span class="nc" id="L141">        return map;</span>
+
+    }
+
+
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

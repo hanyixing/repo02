@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HotTagTasks.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.schedule</a> &gt; <span class="el_source">HotTagTasks.java</span></div><h1>HotTagTasks.java</h1><pre class="source lang-java linenums">package cn.niter.forum.schedule;
+
+import cn.niter.forum.cache.HotTagCache;
+import cn.niter.forum.mapper.QuestionMapper;
+import cn.niter.forum.model.Question;
+import cn.niter.forum.model.QuestionExample;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+@Component
+<span class="nc" id="L17">@Slf4j</span>
+<span class="nc" id="L18">public class HotTagTasks {</span>
+
+    @Autowired
+    private QuestionMapper questionMapper;
+
+    @Autowired
+    private HotTagCache hotTagCache;
+
+
+    //权重计算priority=questionCount*5+commentCount*1+likeCount*10+viewCount/10
+    @Scheduled(fixedRate = 1000 * 60 * 60 * 3)
+    public void hotTagSchedule() {
+<span class="nc" id="L30">        int offset = 0;</span>
+<span class="nc" id="L31">        int limit = 20;</span>
+<span class="nc" id="L32">        log.info(&quot;hotTagSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L33">        List&lt;Question&gt; list = new ArrayList&lt;&gt;();</span>
+
+<span class="nc" id="L35">        Map&lt;String, Integer&gt; priorities = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L36" title="All 4 branches missed.">        while (offset == 0 || list.size() == limit) {</span>
+<span class="nc" id="L37">            list = questionMapper.selectByExampleWithRowbounds(new QuestionExample(), new RowBounds(offset, limit));</span>
+<span class="nc bnc" id="L38" title="All 2 branches missed.">            for (Question question : list) {</span>
+<span class="nc" id="L39">                String[] tags = StringUtils.split(question.getTag(), &quot;,&quot;);</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">                for (String tag : tags) {</span>
+<span class="nc" id="L41">                    Integer priority = priorities.get(tag);</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">                    if (priority != null) {</span>
+<span class="nc" id="L43">                        priorities.put(tag, priority + 5 + question.getCommentCount()+(question.getLikeCount()*10)+(question.getViewCount()/10));</span>
+                    } else {
+<span class="nc" id="L45">                        priorities.put(tag, 5 + question.getCommentCount()+(question.getLikeCount()*10)+(question.getViewCount()/10));</span>
+                    }
+                }
+<span class="nc" id="L48">            }</span>
+<span class="nc" id="L49">            offset += limit;</span>
+        }
+<span class="nc" id="L51">        hotTagCache.updateTags(priorities);</span>
+<span class="nc" id="L52">        log.info(&quot;hotTagSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L53">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

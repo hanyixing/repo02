@@ -1,0 +1,630 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommentService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">CommentService.java</span></div><h1>CommentService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.enums.CommentTypeEnum;
+import cn.niter.forum.enums.NotificationStatusEnum;
+import cn.niter.forum.enums.NotificationTypeEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.*;
+import cn.niter.forum.model.*;
+import cn.niter.forum.util.TimeUtils;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+<span class="nc" id="L26">public class CommentService {</span>
+
+    @Autowired
+    private TalkService talkService;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private CommentMapper commentMapper;
+
+    @Autowired
+    private QuestionMapper questionMapper;
+
+    @Autowired
+    private QuestionExtMapper questionExtMapper;
+
+    @Autowired
+    private UserMapper userMapper;
+
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+    @Autowired
+    private UserAccountExtMapper userAccountExtMapper;
+
+   @Autowired
+    private CommentExtMapper commentExtMapper;
+
+    @Autowired
+    private NotificationMapper notificationMapper;
+
+    @Autowired
+    private TimeUtils timeUtils;
+
+    @Value(&quot;${score1.comment.inc}&quot;)
+    private Integer score1CommentInc;
+    @Value(&quot;${score2.comment.inc}&quot;)
+    private Integer score2CommentInc;
+    @Value(&quot;${score3.comment.inc}&quot;)
+    private Integer score3CommentInc;
+    @Value(&quot;${score1.commented.inc}&quot;)
+    private Integer score1CommentedInc;
+    @Value(&quot;${score2.commented.inc}&quot;)
+    private Integer score2CommentedInc;
+    @Value(&quot;${score3.commented.inc}&quot;)
+    private Integer score3CommentedInc;
+    @Value(&quot;${user.score1.priorities}&quot;)
+    private Integer score1Priorities;
+    @Value(&quot;${user.score2.priorities}&quot;)
+    private Integer score2Priorities;
+    @Value(&quot;${user.score3.priorities}&quot;)
+    private Integer score3Priorities;
+
+    @Value(&quot;${user.group.r1.max}&quot;)
+    private Integer r1Max;
+    @Value(&quot;${user.group.r2.max}&quot;)
+    private Integer r2Max;
+    @Value(&quot;${user.group.r3.max}&quot;)
+    private Integer r3Max;
+    @Value(&quot;${user.group.r4.max}&quot;)
+    private Integer r4Max;
+    @Value(&quot;${user.group.r5.max}&quot;)
+    private Integer r5Max;
+
+<span class="nc" id="L90">    private Integer[] rMaxs = null;</span>
+
+    //懒汉式单例获取rMaxs
+    private Integer[] getRMaxs(){
+<span class="nc bnc" id="L94" title="All 2 branches missed.">        if (rMaxs == null) {</span>
+<span class="nc" id="L95">            rMaxs = new Integer[]{r1Max,r2Max,r3Max,r4Max,r5Max};</span>
+        }
+<span class="nc" id="L97">        return rMaxs;</span>
+    }
+
+    @Deprecated
+    @Transactional
+    public void insert(Comment comment, UserDTO commentator,UserAccount userAccount) {
+<span class="nc bnc" id="L103" title="All 4 branches missed.">        if (comment.getParentId() == null || comment.getParentId() == 0) {</span>
+<span class="nc" id="L104">            throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);</span>
+        }
+<span class="nc bnc" id="L106" title="All 4 branches missed.">        if (comment.getType() == null || !CommentTypeEnum.isExist(comment.getType())) {</span>
+<span class="nc" id="L107">            throw new CustomizeException(CustomizeErrorCode.TYPE_PARAM_WRONG);</span>
+        }
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if (comment.getType() == CommentTypeEnum.COMMENT.getType()) {</span>
+            // 回复评论
+<span class="nc" id="L111">            Comment dbComment = commentMapper.selectByPrimaryKey(comment.getParentId());</span>
+<span class="nc bnc" id="L112" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L113">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+
+            // 获取回复的问题
+<span class="nc" id="L117">            Question question = updateQuestionAfterComment(dbComment.getParentId());</span>
+<span class="nc" id="L118">            comment.setCommentCount(0);</span>
+<span class="nc" id="L119">            commentMapper.insert(comment);</span>
+
+            // 增加评论数
+<span class="nc" id="L122">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L123">            parentComment.setId(comment.getParentId());</span>
+<span class="nc" id="L124">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L125">            commentExtMapper.incCommentCount(parentComment);</span>
+<span class="nc" id="L126">            parentComment = commentMapper.selectByPrimaryKey(comment.getParentId());</span>
+
+            // 创建通知
+<span class="nc" id="L129">            createNotify(comment, dbComment.getCommentator(), commentator.getName(), parentComment.getContent(), NotificationTypeEnum.REPLY_COMMENT, question.getId());</span>
+        }
+<span class="nc bnc" id="L131" title="All 2 branches missed.">        if (comment.getType() == CommentTypeEnum.SUB_COMMENT.getType()) {</span>
+            // 回复子评论
+
+            // 获取回复的子评论
+<span class="nc" id="L135">            Comment dbComment = commentMapper.selectByPrimaryKey(comment.getParentId());</span>
+<span class="nc bnc" id="L136" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L137">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+
+            // 获取回复的评论
+<span class="nc" id="L141">            Comment dbComment2 = commentMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            if (dbComment2 == null) {</span>
+<span class="nc" id="L143">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+            // 获取回复的问题
+<span class="nc" id="L146">            Question question = updateQuestionAfterComment(dbComment2.getParentId());</span>
+<span class="nc" id="L147">            Comment insertComment  = comment;</span>
+<span class="nc" id="L148">            insertComment.setParentId(dbComment.getParentId());//设置回复评论方便读取</span>
+<span class="nc" id="L149">            insertComment.setType(2);//设回2方便读取</span>
+<span class="nc" id="L150">            insertComment.setCommentCount(0);</span>
+<span class="nc" id="L151">            commentMapper.insert(insertComment);</span>
+
+            // 增加评论数
+<span class="nc" id="L154">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L155">            parentComment.setId(dbComment2.getId());</span>
+<span class="nc" id="L156">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L157">            commentExtMapper.incCommentCount(parentComment);</span>
+            //parentComment = commentMapper.selectByPrimaryKey(dbComment2.getId());
+
+            // 创建通知
+<span class="nc" id="L161">            createNotify(comment, dbComment.getCommentator(), commentator.getName(), dbComment.getContent(), NotificationTypeEnum.REPLY_SUB_COMMENT, question.getId());</span>
+        }
+<span class="nc bnc" id="L163" title="All 2 branches missed.">        if (comment.getType() == CommentTypeEnum.QUESTION.getType()) {</span>
+            // 回复问题
+<span class="nc" id="L165">            Question question = updateQuestionAfterComment(comment.getParentId());</span>
+<span class="nc" id="L166">            comment.setCommentCount(0);</span>
+<span class="nc" id="L167">            commentMapper.insert(comment);</span>
+
+
+            // 创建通知
+<span class="nc" id="L171">            createNotify(comment, question.getCreator(), commentator.getName(), question.getTitle(), NotificationTypeEnum.REPLY_QUESTION, question.getId());</span>
+        }
+<span class="nc bnc" id="L173" title="All 2 branches missed.">        if(userAccount.getVipRank()!=0){//VIP积分策略，可自行修改，这里简单处理</span>
+<span class="nc" id="L174">            score1CommentInc=score1CommentInc*2;</span>
+<span class="nc" id="L175">            score2CommentInc=score2CommentInc*2;</span>
+        }
+<span class="nc" id="L177">        userAccount = new UserAccount();</span>
+<span class="nc" id="L178">        userAccount.setUserId(comment.getCommentator());</span>
+<span class="nc" id="L179">        userAccount.setScore1(score1CommentInc);</span>
+<span class="nc" id="L180">        userAccount.setScore2(score2CommentInc);</span>
+<span class="nc" id="L181">        userAccount.setScore3(score3CommentInc);</span>
+<span class="nc" id="L182">        userAccount.setScore(score1CommentInc*score1Priorities+score2CommentInc*score2Priorities+score3CommentInc*score3Priorities);</span>
+<span class="nc" id="L183">        userAccountExtMapper.incScore(userAccount);</span>
+<span class="nc" id="L184">        updateUserAccoundByUserId(comment.getCommentator());</span>
+<span class="nc" id="L185">        userAccount=null;</span>
+<span class="nc" id="L186">    }</span>
+
+    private Question updateQuestionAfterComment(Long questionId){
+<span class="nc" id="L189">        Question question = questionMapper.selectByPrimaryKey(questionId);</span>
+<span class="nc bnc" id="L190" title="All 2 branches missed.">        if (question == null) {</span>
+<span class="nc" id="L191">            throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+        }
+        //给问题设置最后回复时间
+<span class="nc" id="L194">        question.setGmtLatestComment(System.currentTimeMillis());</span>
+<span class="nc" id="L195">        int updated = questionMapper.updateByPrimaryKeySelective(question);</span>
+        /*QuestionExample example = new QuestionExample();
+        example.createCriteria()
+                .andIdEqualTo(question.getId());
+        int updated = questionMapper.updateByExampleSelective(question, example);*/
+<span class="nc bnc" id="L200" title="All 2 branches missed.">        if (updated != 1) {</span>
+<span class="nc" id="L201">            throw new CustomizeException(CustomizeErrorCode.QUESTION_NOT_FOUND);</span>
+        }
+<span class="nc" id="L203">        question.setCommentCount(1);</span>
+<span class="nc" id="L204">        questionExtMapper.incCommentCount(question);</span>
+<span class="nc" id="L205">        return question;</span>
+    }
+
+    private void updateUserAccoundByUserId(Long userId){
+<span class="nc" id="L209">        UserAccountExample userAccountExample = new UserAccountExample();</span>
+<span class="nc" id="L210">        userAccountExample.createCriteria().andUserIdEqualTo(userId);</span>
+<span class="nc" id="L211">        List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);</span>
+<span class="nc" id="L212">        UserAccount userAccount = userAccounts.get(0);</span>
+<span class="nc" id="L213">        int groupId=userAccount.getGroupId();</span>
+<span class="nc" id="L214">        int score=userAccount.getScore();</span>
+<span class="nc" id="L215">        Integer[] rMaxs = getRMaxs();</span>
+<span class="nc" id="L216">        Integer nowGroupId=1;</span>
+<span class="nc bnc" id="L217" title="All 2 branches missed.">        for (Integer rMax : rMaxs) {</span>
+<span class="nc bnc" id="L218" title="All 2 branches missed.">            if(score&gt;rMax) nowGroupId++;</span>
+            else break;
+        }
+<span class="nc bnc" id="L221" title="All 6 branches missed.">        if(groupId&gt;0&amp;&amp;groupId&lt;10&amp;&amp;nowGroupId!=groupId){</span>
+<span class="nc" id="L222">            userAccount.setGroupId(nowGroupId);</span>
+<span class="nc" id="L223">            userAccountMapper.updateByExample(userAccount,userAccountExample);</span>
+        }
+<span class="nc" id="L225">    }</span>
+
+    private void createNotify(Comment comment, Long receiver, String notifierName, String outerTitle, NotificationTypeEnum notificationType, Long outerId) {
+<span class="nc bnc" id="L228" title="All 2 branches missed.">        if (receiver == comment.getCommentator()) {</span>
+<span class="nc" id="L229">            return;</span>
+        }
+<span class="nc" id="L231">        Notification notification = new Notification();</span>
+<span class="nc" id="L232">        notification.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L233">        notification.setType(notificationType.getType());</span>
+<span class="nc" id="L234">        notification.setOuterid(outerId);</span>
+<span class="nc" id="L235">        notification.setNotifier(comment.getCommentator());</span>
+<span class="nc" id="L236">        notification.setStatus(NotificationStatusEnum.UNREAD.getStatus());</span>
+<span class="nc" id="L237">        notification.setReceiver(receiver);</span>
+<span class="nc" id="L238">        notification.setNotifierName(notifierName);</span>
+<span class="nc" id="L239">        notification.setOuterTitle(outerTitle);</span>
+<span class="nc" id="L240">        notificationMapper.insert(notification);</span>
+
+<span class="nc" id="L242">        UserAccountExample userAccountExample = new UserAccountExample();</span>
+<span class="nc" id="L243">        userAccountExample.createCriteria().andUserIdEqualTo(receiver);</span>
+<span class="nc" id="L244">        List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);</span>
+<span class="nc" id="L245">        UserAccount userAccount = userAccounts.get(0);</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">        if(userAccount.getVipRank()!=0){//VIP积分策略，可自行修改，这里简单处理</span>
+<span class="nc" id="L247">            score1CommentedInc=score1CommentedInc*2;</span>
+<span class="nc" id="L248">            score2CommentedInc=score2CommentedInc*2;</span>
+        }
+<span class="nc" id="L250">        userAccount.setUserId(receiver);</span>
+<span class="nc" id="L251">        userAccount.setScore1(score1CommentedInc);</span>
+<span class="nc" id="L252">        userAccount.setScore2(score2CommentedInc);</span>
+<span class="nc" id="L253">        userAccount.setScore3(score3CommentedInc);</span>
+<span class="nc" id="L254">        userAccount.setScore(score1CommentedInc*score1Priorities+score2CommentedInc*score2Priorities+score3CommentedInc*score3Priorities);</span>
+<span class="nc" id="L255">        userAccountExtMapper.incScore(userAccount);</span>
+<span class="nc" id="L256">        updateUserAccoundByUserId(receiver);</span>
+<span class="nc" id="L257">        userAccount=null;</span>
+<span class="nc" id="L258">    }</span>
+
+    public List&lt;CommentDTO&gt; listByTargetId(Long id, CommentTypeEnum type) {
+<span class="nc" id="L261">        CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L262">        commentExample.createCriteria()</span>
+<span class="nc" id="L263">                .andParentIdEqualTo(id)</span>
+<span class="nc" id="L264">                .andTypeEqualTo(type.getType());</span>
+        //commentExample.setOrderByClause(&quot;gmt_create desc&quot;);
+<span class="nc" id="L266">        List&lt;Comment&gt; comments = commentMapper.selectByExample(commentExample);</span>
+
+<span class="nc bnc" id="L268" title="All 2 branches missed.">        if (comments.size() == 0) {</span>
+<span class="nc" id="L269">            return new ArrayList&lt;&gt;();</span>
+        }
+        // 获取去重的评论人
+<span class="nc" id="L272">        Set&lt;Long&gt; commentators = comments.stream().map(comment -&gt; comment.getCommentator()).collect(Collectors.toSet());</span>
+<span class="nc" id="L273">        List&lt;Long&gt; userIds = new ArrayList();</span>
+<span class="nc" id="L274">        userIds.addAll(commentators);</span>
+
+
+        // 获取评论人并转换为 Map
+<span class="nc" id="L278">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L279">        userExample.createCriteria()</span>
+<span class="nc" id="L280">                .andIdIn(userIds);</span>
+<span class="nc" id="L281">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+
+<span class="nc" id="L283">        Map&lt;Long, User&gt; userMap = users.stream().collect(Collectors.toMap(user -&gt; user.getId(), user -&gt; user));</span>
+
+
+
+        // 转换 comment 为 commentDTO
+<span class="nc" id="L288">        List&lt;CommentDTO&gt; commentDTOS = comments.stream().map(comment -&gt; {</span>
+<span class="nc" id="L289">            CommentDTO commentDTO = new CommentDTO();</span>
+<span class="nc" id="L290">            BeanUtils.copyProperties(comment, commentDTO);</span>
+<span class="nc" id="L291">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L292">            BeanUtils.copyProperties(userMap.get(comment.getCommentator()),userDTO);</span>
+            //userDTO = userService.getUserDTO(userDTO.getId());
+           // System.out.println(&quot;userDTO:&quot;+userDTO);
+<span class="nc" id="L295">            commentDTO.setUser(userService.getUserDTO(userDTO.getId()));</span>
+            /*UserAccountExample userAccountExample = new UserAccountExample();
+            userAccountExample.createCriteria().andUserIdEqualTo(userMap.get(comment.getCommentator()).getId());
+            List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);
+            commentDTO.setUserAccount(userAccounts.get(0));*/
+<span class="nc" id="L300">            commentDTO.setGmtModifiedStr(timeUtils.getTime(commentDTO.getGmtModified(),null));</span>
+<span class="nc" id="L301">            return commentDTO;</span>
+<span class="nc" id="L302">        }).collect(Collectors.toList());</span>
+
+<span class="nc" id="L304">        return commentDTOS;</span>
+    }
+
+    @Deprecated
+    public int delCommentByIdAndType(Long userId, Integer groupId, Long id, Integer type) {
+<span class="nc" id="L309">        int c=0;</span>
+<span class="nc" id="L310">        Comment comment = commentMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L311" title="All 2 branches missed.">        if(groupId&gt;=18){</span>
+<span class="nc" id="L312">            c=commentMapper.deleteByPrimaryKey(id);</span>
+        }
+        else {
+<span class="nc" id="L315">            CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L316">            commentExample.createCriteria().andIdEqualTo(id).andCommentatorEqualTo(userId);</span>
+<span class="nc" id="L317">            c = commentMapper.deleteByExample(commentExample);</span>
+        }
+<span class="nc bnc" id="L319" title="All 4 branches missed.">        if(c&gt;0&amp;&amp;type==1){</span>
+<span class="nc" id="L320">            CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L321">            commentExample.createCriteria().andTypeEqualTo(2).andParentIdEqualTo(id);</span>
+<span class="nc" id="L322">            c+=commentMapper.deleteByExample(commentExample);</span>
+        }
+<span class="nc" id="L324">        UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L325">        userAccount.setUserId(comment.getCommentator());</span>
+<span class="nc" id="L326">        userAccount.setScore1(score1CommentInc);</span>
+<span class="nc" id="L327">        userAccount.setScore2(score2CommentInc);</span>
+<span class="nc" id="L328">        userAccount.setScore3(score3CommentInc);</span>
+<span class="nc" id="L329">        userAccount.setScore(score1CommentInc*score1Priorities+score2CommentInc*score2Priorities+score3CommentInc*score3Priorities);</span>
+<span class="nc" id="L330">        userAccountExtMapper.decScore(userAccount);</span>
+<span class="nc" id="L331">        userAccount=null;</span>
+<span class="nc" id="L332">        return c;</span>
+    }
+
+
+    public int deleteByIdAndType(UserDTO userDTO, Long id, Integer type) {
+<span class="nc" id="L337">        int c=0;</span>
+<span class="nc" id="L338">        Comment comment = commentMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L339" title="All 2 branches missed.">        if(userDTO.getGroupId()&gt;=18){//管理员可以删除</span>
+<span class="nc" id="L340">            c=commentMapper.deleteByPrimaryKey(id);</span>
+        }
+<span class="nc bnc" id="L342" title="All 2 branches missed.">        else if(userDTO.getId().longValue()==comment.getCommentator()){//评论者自己可以删除</span>
+<span class="nc" id="L343">            CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L344">            commentExample.createCriteria().andIdEqualTo(id).andCommentatorEqualTo(userDTO.getId());</span>
+<span class="nc" id="L345">            c = commentMapper.deleteByExample(commentExample);</span>
+        }
+<span class="nc bnc" id="L347" title="All 4 branches missed.">        if(c&gt;0&amp;&amp;type==1){</span>
+<span class="nc" id="L348">            CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L349">            commentExample.createCriteria().andTypeEqualTo(2).andParentIdEqualTo(id);</span>
+<span class="nc" id="L350">            c+=commentMapper.deleteByExample(commentExample);</span>
+        }
+<span class="nc" id="L352">        UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L353">        userAccount.setUserId(comment.getCommentator());</span>
+<span class="nc" id="L354">        userAccount.setScore1(score1CommentInc);</span>
+<span class="nc" id="L355">        userAccount.setScore2(score2CommentInc);</span>
+<span class="nc" id="L356">        userAccount.setScore3(score3CommentInc);</span>
+<span class="nc" id="L357">        userAccount.setScore(score1CommentInc*score1Priorities+score2CommentInc*score2Priorities+score3CommentInc*score3Priorities);</span>
+<span class="nc" id="L358">        userAccountExtMapper.decScore(userAccount);</span>
+<span class="nc" id="L359">        userAccount=null;</span>
+<span class="nc" id="L360">        return c;</span>
+    }
+
+    public PaginationDTO list(CommentQueryDTO commentQueryDTO){
+        Integer totalPage;
+<span class="nc" id="L365">        Integer totalCount = commentExtMapper.countBySearch(commentQueryDTO);</span>
+<span class="nc" id="L366">        CommentExample commentExample = new CommentExample();</span>
+<span class="nc" id="L367">        CommentExample.Criteria criteria = commentExample.createCriteria();</span>
+<span class="nc bnc" id="L368" title="All 2 branches missed.">        if(commentQueryDTO.getCommentator()!=null)</span>
+<span class="nc" id="L369">            criteria.andCommentatorEqualTo(commentQueryDTO.getCommentator());</span>
+<span class="nc bnc" id="L370" title="All 2 branches missed.">        if(commentQueryDTO.getId()!=null)</span>
+<span class="nc" id="L371">            criteria.andIdEqualTo(commentQueryDTO.getId());</span>
+<span class="nc bnc" id="L372" title="All 2 branches missed.">        if(commentQueryDTO.getParentId()!=null)</span>
+<span class="nc" id="L373">            criteria.andParentIdEqualTo(commentQueryDTO.getParentId());</span>
+<span class="nc bnc" id="L374" title="All 2 branches missed.">        if(commentQueryDTO.getType()!=null)</span>
+<span class="nc" id="L375">            criteria.andTypeEqualTo(commentQueryDTO.getType());</span>
+
+<span class="nc bnc" id="L377" title="All 2 branches missed.">        if (totalCount % commentQueryDTO.getSize() == 0) {</span>
+<span class="nc" id="L378">            totalPage = totalCount / commentQueryDTO.getSize();</span>
+        } else {
+<span class="nc" id="L380">            totalPage = totalCount / commentQueryDTO.getSize() + 1;</span>
+        }
+
+<span class="nc bnc" id="L383" title="All 2 branches missed.">        if (commentQueryDTO.getPage() &gt; totalPage) {</span>
+<span class="nc" id="L384">            commentQueryDTO.setPage(totalPage);</span>
+        }
+
+<span class="nc bnc" id="L387" title="All 2 branches missed.">        Integer offset = commentQueryDTO.getPage() &lt; 1 ? 0 : commentQueryDTO.getSize() * (commentQueryDTO.getPage() - 1);</span>
+<span class="nc" id="L388">        commentQueryDTO.setOffset(offset);</span>
+
+<span class="nc" id="L390">        commentExample.setOrderByClause(commentQueryDTO.getSort()+&quot; &quot;+commentQueryDTO.getOrder());</span>
+        //commentExample.setOrderByClause(&quot;gmt_modified desc&quot;);
+<span class="nc" id="L392">        List&lt;Comment&gt; comments = commentMapper.selectByExampleWithRowbounds(commentExample,new RowBounds(commentQueryDTO.getSize()*(commentQueryDTO.getPage()-1), commentQueryDTO.getSize()));</span>
+<span class="nc" id="L393">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L394">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc bnc" id="L395" title="All 2 branches missed.">        if (comments.size() == 0) {</span>
+<span class="nc" id="L396">            paginationDTO.setPage(0);</span>
+<span class="nc" id="L397">            paginationDTO.setTotalPage(0);</span>
+<span class="nc" id="L398">            paginationDTO.setData(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L399">            return paginationDTO;</span>
+        }
+        // 获取去重的评论人
+<span class="nc" id="L402">        Set&lt;Long&gt; commentators = comments.stream().map(comment -&gt; comment.getCommentator()).collect(Collectors.toSet());</span>
+<span class="nc" id="L403">        List&lt;Long&gt; userIds = new ArrayList();</span>
+<span class="nc" id="L404">        userIds.addAll(commentators);</span>
+
+
+        // 获取评论人并转换为 Map
+<span class="nc" id="L408">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L409">        userExample.createCriteria()</span>
+<span class="nc" id="L410">                .andIdIn(userIds);</span>
+<span class="nc" id="L411">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+
+<span class="nc" id="L413">        Map&lt;Long, User&gt; userMap = users.stream().collect(Collectors.toMap(user -&gt; user.getId(), user -&gt; user));</span>
+
+
+
+        // 转换 comment 为 commentDTO
+<span class="nc" id="L418">        List&lt;CommentDTO&gt; commentDTOS = comments.stream().map(comment -&gt; {</span>
+<span class="nc" id="L419">            CommentDTO commentDTO = new CommentDTO();</span>
+<span class="nc" id="L420">            BeanUtils.copyProperties(comment, commentDTO);</span>
+<span class="nc" id="L421">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L422">            BeanUtils.copyProperties(userMap.get(comment.getCommentator()),userDTO);</span>
+<span class="nc" id="L423">            commentDTO.setUser(userService.getUserDTO(userDTO.getId()));</span>
+           /* UserAccountExample userAccountExample = new UserAccountExample();
+            userAccountExample.createCriteria().andUserIdEqualTo(userMap.get(comment.getCommentator()).getId());
+            List&lt;UserAccount&gt; userAccounts = userAccountMapper.selectByExample(userAccountExample);
+            commentDTO.setUserAccount(userAccounts.get(0));*/
+<span class="nc" id="L428">            commentDTO.setGmtModifiedStr(timeUtils.getTime(commentDTO.getGmtModified(),null));</span>
+<span class="nc" id="L429">            return commentDTO;</span>
+<span class="nc" id="L430">        }).collect(Collectors.toList());</span>
+
+
+<span class="nc" id="L433">        paginationDTO.setData(commentDTOS);</span>
+<span class="nc" id="L434">        paginationDTO.setPagination(totalPage,commentQueryDTO.getPage());</span>
+<span class="nc" id="L435">        return paginationDTO;</span>
+
+    }
+
+    @Transactional
+    public void insert(CommentDTO commentDTO, UserDTO userDTO) {
+<span class="nc bnc" id="L441" title="All 4 branches missed.">        if (commentDTO.getParentId() == null || commentDTO.getParentId() == 0) {</span>
+<span class="nc" id="L442">            throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);</span>
+        }
+<span class="nc bnc" id="L444" title="All 4 branches missed.">        if (commentDTO.getType() == null || !CommentTypeEnum.isExist(commentDTO.getType())) {</span>
+<span class="nc" id="L445">            throw new CustomizeException(CustomizeErrorCode.TYPE_PARAM_WRONG);</span>
+        }
+<span class="nc" id="L447">        Comment comment = new Comment();</span>
+<span class="nc bnc" id="L448" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.COMMENT.getType()) {</span>
+            // 回复评论
+<span class="nc" id="L450">            Comment dbComment = commentMapper.selectByPrimaryKey(commentDTO.getParentId());</span>
+<span class="nc bnc" id="L451" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L452">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+
+            // 获取回复的问题
+<span class="nc" id="L456">            Question question = updateQuestionAfterComment(dbComment.getParentId());</span>
+<span class="nc" id="L457">            BeanUtils.copyProperties(commentDTO,comment);</span>
+<span class="nc" id="L458">            commentMapper.insert(comment);</span>
+
+            // 增加评论数
+<span class="nc" id="L461">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L462">            parentComment.setId(comment.getParentId());</span>
+<span class="nc" id="L463">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L464">            commentExtMapper.incCommentCount(parentComment);</span>
+<span class="nc" id="L465">            parentComment = commentMapper.selectByPrimaryKey(comment.getParentId());</span>
+
+            // 创建通知
+<span class="nc" id="L468">            createNotify(comment, dbComment.getCommentator(), userDTO.getName(), parentComment.getContent(), NotificationTypeEnum.REPLY_COMMENT, question.getId());</span>
+        }
+<span class="nc bnc" id="L470" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.SUB_COMMENT.getType()) {</span>
+            // 回复子评论
+
+            // 获取回复的子评论
+<span class="nc" id="L474">            Comment dbComment = commentMapper.selectByPrimaryKey(commentDTO.getParentId());</span>
+<span class="nc bnc" id="L475" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L476">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+
+            // 获取回复的评论
+<span class="nc" id="L480">            Comment dbComment2 = commentMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L481" title="All 2 branches missed.">            if (dbComment2 == null) {</span>
+<span class="nc" id="L482">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+            // 获取回复的问题
+<span class="nc" id="L485">            Question question = updateQuestionAfterComment(dbComment2.getParentId());</span>
+<span class="nc" id="L486">            BeanUtils.copyProperties(commentDTO,comment);</span>
+           // Comment insertComment  = comment;
+<span class="nc" id="L488">            comment.setParentId(dbComment.getParentId());//设置回复评论方便读取</span>
+<span class="nc" id="L489">            comment.setType(2);//设回2方便读取</span>
+            //insertComment.setCommentCount(0);
+<span class="nc" id="L491">            commentMapper.insert(comment);</span>
+
+            // 增加评论数
+<span class="nc" id="L494">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L495">            parentComment.setId(dbComment2.getId());</span>
+<span class="nc" id="L496">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L497">            commentExtMapper.incCommentCount(parentComment);</span>
+            //parentComment = commentMapper.selectByPrimaryKey(dbComment2.getId());
+
+            // 创建通知
+<span class="nc" id="L501">            createNotify(comment, dbComment.getCommentator(), userDTO.getName(), dbComment.getContent(), NotificationTypeEnum.REPLY_SUB_COMMENT, question.getId());</span>
+        }
+<span class="nc bnc" id="L503" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.QUESTION.getType()) {</span>
+            // 回复问题
+<span class="nc" id="L505">            Question question = updateQuestionAfterComment(commentDTO.getParentId());</span>
+            //comment.setCommentCount(0);
+<span class="nc" id="L507">            BeanUtils.copyProperties(commentDTO,comment);</span>
+<span class="nc" id="L508">            commentMapper.insert(comment);</span>
+
+
+            // 创建通知
+<span class="nc" id="L512">            createNotify(comment, question.getCreator(), userDTO.getName(), question.getTitle(), NotificationTypeEnum.REPLY_QUESTION, question.getId());</span>
+        }
+<span class="nc bnc" id="L514" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.TALK.getType()) {</span>
+            // 回复问题
+<span class="nc" id="L516">            Talk talk = new Talk();</span>
+<span class="nc" id="L517">            talk.setId(commentDTO.getParentId());</span>
+<span class="nc" id="L518">            talk.setCommentCount(1);</span>
+<span class="nc" id="L519">            talk.setGmtLatestComment(System.currentTimeMillis());</span>
+<span class="nc" id="L520">            talk = talkService.updateExt(talk,null);</span>
+<span class="nc bnc" id="L521" title="All 2 branches missed.">            if(talk == null)</span>
+<span class="nc" id="L522">                throw new CustomizeException(CustomizeErrorCode.TARGET_PARAM_NOT_FOUND);</span>
+
+            //Question question = updateQuestionAfterComment(commentDTO.getParentId());
+            //comment.setCommentCount(0);
+<span class="nc" id="L526">            BeanUtils.copyProperties(commentDTO,comment);</span>
+<span class="nc" id="L527">            commentMapper.insert(comment);</span>
+            // 创建通知
+<span class="nc" id="L529">            createNotify(comment, talk.getCreator(), userDTO.getName(), &quot;点击去看看吧~&quot;, NotificationTypeEnum.REPLY_TALK, talk.getId());</span>
+        }
+<span class="nc bnc" id="L531" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.TALK_COMMENT.getType()) {</span>
+            // 回复说说的评论
+            // 回复的评论
+<span class="nc" id="L534">            Comment dbComment = commentMapper.selectByPrimaryKey(commentDTO.getParentId());</span>
+<span class="nc bnc" id="L535" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L536">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+<span class="nc" id="L538">            TalkQueryDTO talkQueryDTO = new TalkQueryDTO();</span>
+<span class="nc" id="L539">            talkQueryDTO.setId(dbComment.getParentId());</span>
+<span class="nc" id="L540">            talkQueryDTO.convert();</span>
+<span class="nc" id="L541">            PaginationDTO paginationDTO = talkService.list(talkQueryDTO, null);</span>
+<span class="nc bnc" id="L542" title="All 2 branches missed.">            if(paginationDTO.getTotalCount()!=1)</span>
+<span class="nc" id="L543">                throw new CustomizeException(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+            //TalkVO talkVO = (TalkVO)paginationDTO.getData().get(0);
+<span class="nc" id="L545">            Talk talk = new Talk();</span>
+            //BeanUtils.copyProperties(talkVO,talk);
+            //System.out.println(&quot;commentDTO.getParentId():&quot;+commentDTO.getParentId());
+<span class="nc" id="L548">            talk.setId(dbComment.getParentId());</span>
+<span class="nc" id="L549">            talk.setCommentCount(1);</span>
+<span class="nc" id="L550">            talk.setGmtLatestComment(System.currentTimeMillis());</span>
+<span class="nc" id="L551">            talk = talkService.updateExt(talk,null);</span>
+            //System.out.println(&quot;talk:&quot;+talk);
+            // 获取回复的说说
+            //Talk question = updateQuestionAfterComment(dbComment.getParentId());
+<span class="nc" id="L555">            BeanUtils.copyProperties(commentDTO,comment);</span>
+<span class="nc" id="L556">            comment.setType(2);//设回2方便读取</span>
+<span class="nc" id="L557">            commentMapper.insert(comment);</span>
+
+            // 增加评论数
+<span class="nc" id="L560">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L561">            parentComment.setId(comment.getParentId());</span>
+<span class="nc" id="L562">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L563">            commentExtMapper.incCommentCount(parentComment);</span>
+<span class="nc" id="L564">            parentComment = commentMapper.selectByPrimaryKey(comment.getParentId());</span>
+            //System.out.println(&quot;parentComment:&quot;+parentComment);
+            // 创建通知
+<span class="nc" id="L567">            createNotify(comment, dbComment.getCommentator(), userDTO.getName(), parentComment.getContent(), NotificationTypeEnum.REPLY_TALK_COMMENT, talk.getId());</span>
+        }
+<span class="nc bnc" id="L569" title="All 2 branches missed.">        if (commentDTO.getType() == CommentTypeEnum.TALK_SUB_COMMENT.getType()) {</span>
+            // 回复子评论
+            // 获取回复的子评论
+<span class="nc" id="L572">            Comment dbComment = commentMapper.selectByPrimaryKey(commentDTO.getParentId());</span>
+<span class="nc bnc" id="L573" title="All 2 branches missed.">            if (dbComment == null) {</span>
+<span class="nc" id="L574">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+
+            // 获取回复的评论
+<span class="nc" id="L578">            Comment dbComment2 = commentMapper.selectByPrimaryKey(dbComment.getParentId());</span>
+<span class="nc bnc" id="L579" title="All 2 branches missed.">            if (dbComment2 == null) {</span>
+<span class="nc" id="L580">                throw new CustomizeException(CustomizeErrorCode.COMMENT_NOT_FOUND);</span>
+            }
+            // 获取回复的说说
+<span class="nc" id="L583">            TalkQueryDTO talkQueryDTO = new TalkQueryDTO();</span>
+<span class="nc" id="L584">            talkQueryDTO.setId(dbComment2.getParentId());</span>
+<span class="nc" id="L585">            talkQueryDTO.convert();</span>
+<span class="nc" id="L586">            PaginationDTO paginationDTO = talkService.list(talkQueryDTO, null);</span>
+<span class="nc bnc" id="L587" title="All 2 branches missed.">            if(paginationDTO.getTotalCount()!=1)</span>
+<span class="nc" id="L588">                throw new CustomizeException(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+<span class="nc" id="L589">            Talk talk = new Talk();</span>
+<span class="nc" id="L590">            talk.setId(dbComment2.getParentId());</span>
+<span class="nc" id="L591">            talk.setCommentCount(1);</span>
+<span class="nc" id="L592">            talk.setGmtLatestComment(System.currentTimeMillis());</span>
+<span class="nc" id="L593">            talk = talkService.updateExt(talk,null);</span>
+<span class="nc" id="L594">            BeanUtils.copyProperties(commentDTO,comment);</span>
+            // Comment insertComment  = comment;
+<span class="nc" id="L596">            comment.setParentId(dbComment.getParentId());//设置回复评论方便读取</span>
+<span class="nc" id="L597">            comment.setType(2);//设回2方便读取</span>
+            //insertComment.setCommentCount(0);
+<span class="nc" id="L599">            commentMapper.insert(comment);</span>
+
+            // 增加评论数
+<span class="nc" id="L602">            Comment parentComment = new Comment();</span>
+<span class="nc" id="L603">            parentComment.setId(dbComment2.getId());</span>
+<span class="nc" id="L604">            parentComment.setCommentCount(1);</span>
+<span class="nc" id="L605">            commentExtMapper.incCommentCount(parentComment);</span>
+            //parentComment = commentMapper.selectByPrimaryKey(dbComment2.getId());
+
+            // 创建通知
+<span class="nc" id="L609">            createNotify(comment, dbComment.getCommentator(), userDTO.getName(), dbComment.getContent(), NotificationTypeEnum.REPLY_TALK_COMMENT, talk.getId());</span>
+        }
+
+/*
+        if(userDTO.getVipRank()!=0){//VIP积分策略，可自行修改，这里简单处理
+            score1CommentInc=score1CommentInc*2;
+            score2CommentInc=score2CommentInc*2;
+        }
+        UserAccount userAccount = new UserAccount();
+        userAccount.setUserId(commentDTO.getCommentator());
+        userAccount.setScore1(score1CommentInc);
+        userAccount.setScore2(score2CommentInc);
+        userAccount.setScore3(score3CommentInc);
+        userAccount.setScore(score1CommentInc*score1Priorities+score2CommentInc*score2Priorities+score3CommentInc*score3Priorities);
+        userAccountExtMapper.incScore(userAccount);
+        updateUserAccoundByUserId(commentDTO.getCommentator());
+        userAccount=null;
+*/
+
+<span class="nc" id="L628">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

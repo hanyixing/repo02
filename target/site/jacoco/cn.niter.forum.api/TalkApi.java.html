@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TalkApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.api</a> &gt; <span class="el_source">TalkApi.java</span></div><h1>TalkApi.java</h1><pre class="source lang-java linenums">package cn.niter.forum.api;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.constant.PageConstant;
+import cn.niter.forum.dto.*;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.model.Talk;
+import cn.niter.forum.provider.BaiduCloudProvider;
+import cn.niter.forum.service.TalkService;
+import cn.niter.forum.vo.TalkInsertVO;
+import cn.niter.forum.vo.TalkVO;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/9/23 18:31
+ * @site niter.cn
+ */
+@Controller
+@RequestMapping(&quot;/api/talk&quot;)
+@Api(tags={&quot;说说接口&quot;})
+<span class="fc" id="L38">public class TalkApi {</span>
+    @Autowired
+    private BaiduCloudProvider baiduCloudProvider;
+    @Autowired
+    private TalkService talkService;
+    @Autowired
+    private IpLimitCache ipLimitCache;
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;新增说说&quot;,notes = &quot;只有当用户登录后才能访问此接口，否则会返回401错误&quot;)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = &quot;talkInsertVO&quot;, value = &quot;说说基本信息&quot;, dataType = &quot;TalkInsertVO&quot;)
+    })
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/insert&quot;, method = RequestMethod.POST)
+    public Object insert(@RequestBody @Valid TalkInsertVO talkInsertVO,//@RequestBody接受json格式的数据
+                         HttpServletRequest request
+                         //     , BindingResult results
+    ) {
+<span class="fc" id="L57">        UserDTO userDTO = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        if(!talkInsertVO.getToken().equals(ipLimitCache.getInterval(talkInsertVO.getIp()))){</span>
+<span class="fc" id="L59">            return ResultDTO.errorOf(CustomizeErrorCode.TOKEN_ERROR);</span>
+        }
+<span class="fc" id="L61">        ResultDTO resultDTO = baiduCloudProvider.getTextCensorReult(talkInsertVO.getDescription());</span>
+<span class="fc bfc" id="L62" title="All 2 branches covered.">        if(resultDTO.getCode()!=1){</span>
+<span class="fc" id="L63">            return resultDTO;</span>
+        }
+<span class="fc" id="L65">        TalkDTO talkDTO = new TalkDTO();</span>
+<span class="fc" id="L66">        BeanUtils.copyProperties(talkInsertVO,talkDTO);</span>
+<span class="fc" id="L67">        talkDTO.setGmtCreate(System.currentTimeMillis());</span>
+<span class="fc" id="L68">        talkDTO.setGmtModified(talkDTO.getGmtCreate());</span>
+<span class="fc" id="L69">        talkDTO.setGmtLatestComment(talkDTO.getGmtCreate());</span>
+        //talkDTO.setCreator(userDTO.getId());
+<span class="fc" id="L71">        talkDTO.setUser(userDTO);</span>
+<span class="fc" id="L72">        int i = talkService.insert(talkDTO);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        if(i&gt;0) return ResultDTO.okOf(talkInsertVO);</span>
+      /*  CommentDTO commentDTO = new CommentDTO();
+        BeanUtils.copyProperties(commentInsertVO,commentDTO);
+        commentDTO.setGmtCreate(System.currentTimeMillis());
+        commentDTO.setGmtModified(commentDTO.getGmtCreate());
+        commentDTO.setCommentator(userDTO.getId());
+        commentService.insert(commentDTO,userDTO);*/
+<span class="fc" id="L80">        return ResultDTO.errorOf(&quot;发布失败&quot;);</span>
+    }
+
+    @ApiOperation(value = &quot;查询说说&quot;,notes = &quot;根据查询条件来获取说说&quot;)
+    @ApiImplicitParams({
+            @ApiImplicitParam(name = &quot;id&quot;, value = &quot;说说id&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = &quot;type&quot;, value = &quot;说说类型&quot;,dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = &quot;creator&quot;, value = &quot;发布者&quot;,dataType = &quot;Long&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_NUM, value = &quot;分页页码&quot;, defaultValue = PageConstant.PAGE_NUM_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.PAGE_SIZE, value = &quot;分页大小，不得超过20&quot;, defaultValue = PageConstant.PAGE_SIZE_DEFAULT, dataType = &quot;Integer&quot;)
+            ,@ApiImplicitParam(name = PageConstant.SORT, value = &quot;排序字段&quot;, defaultValue = PageConstant.PAGE_SORT_DEFAULT, dataType = &quot;String&quot;)
+            ,@ApiImplicitParam(name = PageConstant.ORDER, value = &quot;排序方向&quot;, defaultValue = PageConstant.PAGE_ORDER_DEFAULT, dataType = &quot;String&quot;)
+    })
+    @ResponseBody
+    @GetMapping(value = &quot;/list&quot;)
+    public Object commentList(
+            HttpServletRequest request
+            ,@RequestParam(value = &quot;id&quot;, required = false) Long id
+            ,@RequestParam(value = &quot;type&quot;, required = false) Integer type
+            ,@RequestParam(value = &quot;creator&quot;, required = false) Long creator
+            ,@RequestParam(value = PageConstant.PAGE_NUM, required = false, defaultValue = PageConstant.PAGE_NUM_DEFAULT) Integer page
+            ,@RequestParam(value = PageConstant.PAGE_SIZE, required = false, defaultValue = PageConstant.PAGE_SIZE_DEFAULT) Integer size
+            //,@RequestParam(value = PageConstant.PAGE_OFFSET, required = false, defaultValue = PageConstant.PAGE_OFFSET_DEFAULT) Integer offset
+            ,@RequestParam(value = PageConstant.SORT, required = false, defaultValue = PageConstant.PAGE_SORT_DEFAULT) String sort
+            ,@RequestParam(value = PageConstant.ORDER, required = false, defaultValue = PageConstant.PAGE_ORDER_DEFAULT) String order
+    ) {
+        //UserDTO loginUser = (UserDTO) request.getAttribute(&quot;loginUser&quot;);
+<span class="fc" id="L107">        TalkQueryDTO talkQueryDTO = new TalkQueryDTO();</span>
+<span class="fc" id="L108">        talkQueryDTO.setPage(page);</span>
+<span class="fc" id="L109">        talkQueryDTO.setCreator(creator);</span>
+<span class="fc" id="L110">        talkQueryDTO.setId(id);</span>
+<span class="fc" id="L111">        talkQueryDTO.setSize(size);</span>
+<span class="fc" id="L112">        talkQueryDTO.setType(type);</span>
+<span class="fc" id="L113">        talkQueryDTO.setSort(sort);</span>
+<span class="fc" id="L114">        talkQueryDTO.setOrder(order);</span>
+<span class="fc" id="L115">        talkQueryDTO.convert();</span>
+        //PaginationDTO paginationDTO = commentService.listByCommentQueryDTO(commentQueryDTO);
+<span class="fc" id="L117">        return ResultDTO.okOf(talkService.list(talkQueryDTO,null));</span>
+    }
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;删除说说&quot;,notes = &quot;只有当作者登录后才能取消收藏&quot;)
+    @DeleteMapping(&quot;/delete&quot;)
+    @ResponseBody
+    public Object delQuestionById(HttpServletRequest request,
+                                              @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id) {
+
+<span class="fc" id="L127">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();
+<span class="pc bpc" id="L129" title="1 of 4 branches missed.">        if(id==null||id==0) {</span>
+<span class="fc" id="L130">            return ResultDTO.errorOf(CustomizeErrorCode.VALIDATE_ERROR);</span>
+        }
+        else{
+<span class="fc" id="L133">            int c = talkService.deleteByPrimaryKey(id);</span>
+<span class="fc bfc" id="L134" title="All 2 branches covered.">            if(c==0) {</span>
+<span class="fc" id="L135">                return ResultDTO.errorOf(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+            }
+            else {
+<span class="fc" id="L138">              return ResultDTO.okOf(&quot;恭喜您，成功删除&quot;+c+&quot;条帖子！&quot;);</span>
+            }
+        }
+        //return ResultDTO.errorOf(CustomizeErrorCode.UNKNOWN_EXCEPTION);
+
+    }
+
+    @UserLoginToken
+    @PostMapping(&quot;/set&quot;)
+    @ApiOperation(value = &quot;设置调整&quot;,notes = &quot;只有当作者登录后才能设置&quot;)
+    @ResponseBody
+    public Object setQuestionById(HttpServletRequest request,
+                                              @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id
+            , @RequestParam(name = &quot;rank&quot;,required = false) Integer rank
+            , @RequestParam(name = &quot;field&quot;,required = false) String field
+            , @RequestParam(name = &quot;json&quot;,required = false) String json) {
+
+<span class="fc" id="L155">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //UserAccount userAccount = (UserAccount) request.getSession().getAttribute(&quot;userAccount&quot;);
+<span class="fc" id="L157">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L158" title="1 of 6 branches missed.">        if(id==null||id==0||field==null) {</span>
+<span class="fc" id="L159">            return ResultDTO.errorOf(CustomizeErrorCode.VALIDATE_ERROR);</span>
+        }
+<span class="fc" id="L161">        TalkQueryDTO talkQueryDTO = new TalkQueryDTO();</span>
+<span class="fc" id="L162">        talkQueryDTO.setId(id);</span>
+<span class="fc" id="L163">        talkQueryDTO.convert();</span>
+<span class="fc" id="L164">        PaginationDTO paginationDTO = talkService.list(talkQueryDTO, null);</span>
+<span class="pc bpc" id="L165" title="1 of 2 branches missed.">        if(paginationDTO.getTotalCount()!=1){</span>
+<span class="fc" id="L166">            return ResultDTO.errorOf(CustomizeErrorCode.TALK_NOT_FOUND);</span>
+        }
+<span class="nc" id="L168">        TalkVO talkVO = (TalkVO) paginationDTO.getData().get(0);</span>
+        //Question question = questionService.getQuestionById(id);
+<span class="nc bnc" id="L170" title="All 4 branches missed.">        if(!(talkVO.getUser().getId().longValue()==user.getId()||user.getGroupId()&gt;=18)){</span>
+<span class="nc" id="L171">            return ResultDTO.errorOf(CustomizeErrorCode.No_AUTHORITY);</span>
+        }
+<span class="nc" id="L173">        Talk talk = new Talk();</span>
+<span class="nc" id="L174">        BeanUtils.copyProperties(talkVO,talk);</span>
+<span class="nc bnc" id="L175" title="All 2 branches missed.">        if(&quot;stick&quot;.equals(field)){</span>
+<span class="nc bnc" id="L176" title="All 2 branches missed.">            if(rank==1) talk.setStatus(talk.getStatus()|2);</span>
+<span class="nc bnc" id="L177" title="All 2 branches missed.">            if(rank==0) talk.setStatus(talk.getStatus()&amp;253);</span>
+        }
+<span class="nc bnc" id="L179" title="All 2 branches missed.">        if(&quot;essence&quot;.equals(field)){</span>
+<span class="nc bnc" id="L180" title="All 2 branches missed.">            if(rank==1) talk.setStatus(talk.getStatus()|1);</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">            if(rank==0) talk.setStatus(talk.getStatus()&amp;254);</span>
+        }
+<span class="nc bnc" id="L183" title="All 2 branches missed.">        if(&quot;promote&quot;.equals(field)){</span>
+<span class="nc" id="L184">            talk.setGmtLatestComment(System.currentTimeMillis());</span>
+        }
+<span class="nc bnc" id="L186" title="All 2 branches missed.">        if(&quot;admin&quot;.equals(field)){</span>
+<span class="nc" id="L187">            JSONObject obj= JSON.parseObject(json);</span>
+            //talk.setColumn2(obj.getInteger(&quot;column2&quot;));
+<span class="nc" id="L189">            talk.setPermission(obj.getInteger(&quot;permission&quot;));</span>
+        }
+<span class="nc" id="L191">        Talk talk1 = talkService.update(talk, null);</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if(talk1!=null) return ResultDTO.okOf(&quot;恭喜您，设置成功！&quot;);</span>
+<span class="nc" id="L193">        return ResultDTO.errorOf(CustomizeErrorCode.UNKNOWN_EXCEPTION);</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

@@ -1,0 +1,630 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">UserService.java</span></div><h1>UserService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.dto.UserQueryDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.mapper.UserAccountMapper;
+import cn.niter.forum.mapper.UserExtMapper;
+import cn.niter.forum.mapper.UserInfoMapper;
+import cn.niter.forum.mapper.UserMapper;
+import cn.niter.forum.model.*;
+import cn.niter.forum.util.TokenUtils;
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+<span class="nc" id="L28">public class UserService {</span>
+    @Autowired
+    private Environment env;
+    @Autowired
+    private UserMapper userMapper;
+    @Autowired
+    private UserExtMapper userExtMapper;
+    @Autowired
+    private UserInfoMapper userInfoMapper;
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+
+    @Autowired
+    private UserAccountService userAccountService;
+    @Autowired
+    private TokenUtils tokenUtils;
+    @Value(&quot;${site.password.salt}&quot;)
+    private String salt;
+
+    public User selectUserByExample(UserExample userExample){
+<span class="nc" id="L48">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc bnc" id="L49" title="All 2 branches missed.">        if(users.size()!=0) return users.get(0);</span>
+<span class="nc" id="L50">        return null;</span>
+    }
+
+    public ResultDTO repass(Long user_id,String nowpass,String pass){
+<span class="nc" id="L54">        User user = userMapper.selectByPrimaryKey(user_id);</span>
+<span class="nc bnc" id="L55" title="All 6 branches missed.">        if((StringUtils.isBlank(nowpass)&amp;&amp;StringUtils.isBlank(user.getPassword()))||DigestUtils.sha256Hex(nowpass+salt).equals(user.getPassword())){</span>
+<span class="nc" id="L56">            user.setPassword(DigestUtils.sha256Hex(pass+salt));</span>
+<span class="nc" id="L57">            int i = userMapper.updateByPrimaryKeySelective(user);</span>
+<span class="nc bnc" id="L58" title="All 2 branches missed.">            if(i&gt;0) return ResultDTO.okOf(&quot;修改成功&quot;);</span>
+        }
+
+<span class="nc" id="L61">        return ResultDTO.errorOf(&quot;当前密码错误&quot;);</span>
+    }
+
+    public User createOrUpdate(User user) {
+
+<span class="nc" id="L66">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L67">        userExample.createCriteria()</span>
+<span class="nc" id="L68">                .andAccountIdEqualTo(user.getAccountId());</span>
+<span class="nc" id="L69">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+        //User user2 = new User();
+        //User dbUser = userMapper.findByAccountId(user.getAccountId());
+<span class="nc bnc" id="L72" title="All 2 branches missed.">       if (users.size() == 0) {</span>
+            // 插入
+<span class="nc bnc" id="L74" title="All 4 branches missed.">           if(user.getName()==null|| StringUtils.isBlank(user.getName()))</span>
+<span class="nc" id="L75">            user.setName(getUserName(&quot;Github&quot;));</span>
+<span class="nc" id="L76">            user.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L77">            user.setGmtModified(user.getGmtCreate());</span>
+<span class="nc" id="L78">            userMapper.insert(user);</span>
+<span class="nc" id="L79">           UserExample userExample2 = new UserExample();</span>
+<span class="nc" id="L80">           userExample2.createCriteria()</span>
+<span class="nc" id="L81">                   .andAccountIdEqualTo(user.getAccountId());</span>
+<span class="nc" id="L82">           List&lt;User&gt; users2 = userMapper.selectByExample(userExample2);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">           if(users2.size() != 0){//表示user表已创建</span>
+<span class="nc" id="L84">               User dbUser = users2.get(0);</span>
+<span class="nc" id="L85">               BeanUtils.copyProperties(dbUser,user);</span>
+<span class="nc" id="L86">               initUserTable(dbUser,new UserInfo());</span>
+           }
+<span class="nc" id="L88">        } else {</span>
+            //更新
+<span class="nc" id="L90">            User dbUser = users.get(0);</span>
+<span class="nc" id="L91">            User updateUser = new User();</span>
+<span class="nc" id="L92">           BeanUtils.copyProperties(dbUser,user);</span>
+<span class="nc bnc" id="L93" title="All 6 branches missed.">           if(dbUser.getName()==null&amp;&amp;(user.getName()==null|| StringUtils.isBlank(user.getName())))//数据库为空，当前为空</span>
+<span class="nc" id="L94">               updateUser.setName(getUserName(&quot;Github&quot;));</span>
+          /* if(user.getName()!=null)//当前不空
+               updateUser.setName(user.getName());*/
+<span class="nc" id="L97">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+            //updateUser.setAvatarUrl(user.getAvatarUrl());
+           // updateUser.setName(user.getName());
+<span class="nc" id="L100">            updateUser.setToken(user.getToken());</span>
+<span class="nc" id="L101">            UserExample example = new UserExample();</span>
+<span class="nc" id="L102">            example.createCriteria()</span>
+<span class="nc" id="L103">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L104">            userMapper.updateByExampleSelective(updateUser, example);</span>
+        }
+
+<span class="nc" id="L107">       return user;</span>
+    }
+
+    public int createOrUpdateWeibo(User user, UserDTO loginuser, UserInfo userInfo) {
+<span class="nc" id="L111">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L112">        userExample.createCriteria()</span>
+<span class="nc" id="L113">                .andWeiboAccountIdEqualTo(user.getWeiboAccountId());</span>
+<span class="nc" id="L114">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc" id="L115">        User updateUser = new User();</span>
+<span class="nc bnc" id="L116" title="All 2 branches missed.">        if (users.size() == 0) {  // 插入</span>
+<span class="nc" id="L117">            user.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L118">            user.setGmtModified(user.getGmtCreate());</span>
+<span class="nc bnc" id="L119" title="All 4 branches missed.">            if(user.getName()==null|| StringUtils.isBlank(user.getName()))</span>
+<span class="nc" id="L120">                user.setName(getUserName(&quot;微博&quot;));</span>
+<span class="nc bnc" id="L121" title="All 2 branches missed.">            if (loginuser == null) {//创建</span>
+<span class="nc" id="L122">                userMapper.insert(user);</span>
+<span class="nc" id="L123">                UserExample userExample2 = new UserExample();</span>
+<span class="nc" id="L124">                userExample2.createCriteria()</span>
+<span class="nc" id="L125">                        .andWeiboAccountIdEqualTo(user.getWeiboAccountId());</span>
+<span class="nc" id="L126">                List&lt;User&gt; users2 = userMapper.selectByExample(userExample2);</span>
+<span class="nc bnc" id="L127" title="All 2 branches missed.">                if(users2.size() != 0){//表示user表已创建</span>
+<span class="nc" id="L128">                    User dbUser = users2.get(0);</span>
+<span class="nc" id="L129">                    initUserTable(dbUser,userInfo);</span>
+                   /* userInfo.setUserId(dbUser.getId());
+                    userInfoMapper.insert(userInfo);*/
+                }
+<span class="nc" id="L133">                return 1;</span>
+            }
+<span class="nc bnc" id="L135" title="All 2 branches missed.">            if (loginuser != null) {//绑定或者换绑</span>
+<span class="nc" id="L136">                updateUser.setWeiboAccountId(user.getWeiboAccountId());</span>
+<span class="nc" id="L137">                updateUserInfo(user,updateUser,loginuser,userInfo);</span>
+<span class="nc" id="L138">                return 2;</span>
+            }
+
+
+
+            // user.setName(getUserName(&quot;Github&quot;));
+
+        } else {
+            //登录更新
+<span class="nc" id="L147">            User dbUser = users.get(0);</span>
+<span class="nc bnc" id="L148" title="All 6 branches missed.">            if(dbUser.getName()==null&amp;&amp;(user.getName()==null|| StringUtils.isBlank(user.getName())))//数据库为空，当前为空</span>
+<span class="nc" id="L149">                updateUser.setName(getUserName(&quot;微博&quot;));</span>
+<span class="nc" id="L150">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+<span class="nc" id="L151">            updateUser.setToken(user.getToken());</span>
+            //updateUser.setAvatarUrl(user.getAvatarUrl());
+<span class="nc" id="L153">            UserExample example = new UserExample();</span>
+<span class="nc" id="L154">            example.createCriteria()</span>
+<span class="nc" id="L155">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L156">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L157">            return 3;</span>
+        }
+<span class="nc" id="L159">        return 0;</span>
+    }
+
+
+    public int createOrUpdateBaidu(User user, UserDTO loginuser, UserInfo userInfo) {
+<span class="nc" id="L164">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L165">        userExample.createCriteria()</span>
+<span class="nc" id="L166">                .andBaiduAccountIdEqualTo(user.getBaiduAccountId());</span>
+<span class="nc" id="L167">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc" id="L168">        User updateUser = new User();</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">        if (users.size() == 0) {  // 插入</span>
+
+<span class="nc" id="L171">            user.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L172">            user.setGmtModified(user.getGmtCreate());</span>
+<span class="nc bnc" id="L173" title="All 4 branches missed.">            if(user.getName()==null|| StringUtils.isBlank(user.getName()))</span>
+<span class="nc" id="L174">                user.setName(getUserName(&quot;Baidu&quot;));</span>
+<span class="nc bnc" id="L175" title="All 2 branches missed.">            if (loginuser == null) {//创建</span>
+<span class="nc" id="L176">                userMapper.insert(user);</span>
+<span class="nc" id="L177">                UserExample userExample2 = new UserExample();</span>
+<span class="nc" id="L178">                userExample2.createCriteria()</span>
+<span class="nc" id="L179">                        .andBaiduAccountIdEqualTo(user.getBaiduAccountId());</span>
+<span class="nc" id="L180">                List&lt;User&gt; users2 = userMapper.selectByExample(userExample2);</span>
+<span class="nc bnc" id="L181" title="All 2 branches missed.">                if(users2.size() != 0){//表示user表已创建</span>
+<span class="nc" id="L182">                    User dbUser = users2.get(0);</span>
+<span class="nc" id="L183">                    initUserTable(dbUser,userInfo);</span>
+                   /* userInfo.setUserId(dbUser.getId());
+                    userInfoMapper.insert(userInfo);*/
+                }
+<span class="nc" id="L187">                return 1;</span>
+              //  userMapper.insert(user);
+
+            }
+<span class="nc bnc" id="L191" title="All 2 branches missed.">            if (loginuser != null) {//绑定或者换绑</span>
+<span class="nc" id="L192">                updateUser.setBaiduAccountId(user.getBaiduAccountId());</span>
+<span class="nc" id="L193">                updateUserInfo(user,updateUser,loginuser,userInfo);</span>
+<span class="nc" id="L194">                return 2;</span>
+            }
+
+        } else {
+            //登录更新
+<span class="nc" id="L199">            User dbUser = users.get(0);</span>
+<span class="nc bnc" id="L200" title="All 6 branches missed.">            if(dbUser.getName()==null&amp;&amp;(user.getName()==null|| StringUtils.isBlank(user.getName())))//数据库为空，当前为空</span>
+<span class="nc" id="L201">                updateUser.setName(getUserName(&quot;Baidu&quot;));</span>
+<span class="nc" id="L202">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+<span class="nc" id="L203">            updateUser.setToken(user.getToken());</span>
+           // updateUser.setAvatarUrl(user.getAvatarUrl());
+<span class="nc" id="L205">            UserExample example = new UserExample();</span>
+<span class="nc" id="L206">            example.createCriteria()</span>
+<span class="nc" id="L207">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L208">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L209">            return 3;</span>
+        }
+<span class="nc" id="L211">        return 0;</span>
+    }
+
+    public void createNewBaidu(User user,UserInfo userInfo) {
+<span class="nc" id="L215">        user.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L216">        user.setGmtModified(user.getGmtCreate());</span>
+<span class="nc bnc" id="L217" title="All 4 branches missed.">        if(user.getName()==null|| StringUtils.isBlank(user.getName()))</span>
+<span class="nc" id="L218">            user.setName(getUserName(&quot;Baidu&quot;));</span>
+<span class="nc" id="L219">        userMapper.insert(user);</span>
+
+<span class="nc" id="L221">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L222">        userExample.createCriteria()</span>
+<span class="nc" id="L223">                .andBaiduAccountIdEqualTo(user.getBaiduAccountId());</span>
+<span class="nc" id="L224">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc bnc" id="L225" title="All 2 branches missed.">        if(users.size() != 0){</span>
+<span class="nc" id="L226">            User dbUser = users.get(0);</span>
+<span class="nc" id="L227">            userInfo.setUserId(dbUser.getId());</span>
+<span class="nc" id="L228">            userInfoMapper.insert(userInfo);</span>
+        }
+
+
+<span class="nc" id="L232">    }</span>
+
+    public String getUserName(String authorizeSize) {
+<span class="nc" id="L235">        String str = RandomStringUtils.random(5,</span>
+                &quot;abcdefghijklmnopqrstuvwxyz1234567890&quot;);
+<span class="nc" id="L237">        String name = authorizeSize+&quot;用户_&quot;+str;</span>
+<span class="nc" id="L238">        return name;</span>
+    }
+
+    public User selectUserByUserId(String userId) {
+<span class="nc" id="L242">        Long id = Long.parseLong(userId);</span>
+<span class="nc" id="L243">        User user = userMapper.selectByPrimaryKey(id);</span>
+<span class="nc" id="L244">        return user;</span>
+    }
+
+    public User selectUserByUserId(Long userId) {
+<span class="nc" id="L248">        User user = userMapper.selectByPrimaryKey(userId);</span>
+<span class="nc" id="L249">        return user;</span>
+    }
+
+    public Object updateUserMailById(String userId,String mail) {
+<span class="nc" id="L253">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L254">        userExample.createCriteria()</span>
+<span class="nc" id="L255">                .andEmailEqualTo(mail);</span>
+<span class="nc" id="L256">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc bnc" id="L257" title="All 2 branches missed.">        if(users.size() != 0){</span>
+<span class="nc" id="L258">            return ResultDTO.errorOf(CustomizeErrorCode.SUBMIT_MAIL_FAILED);</span>
+        }
+<span class="nc" id="L260">        User updateUser = new User();</span>
+<span class="nc" id="L261">        updateUser.setEmail(mail);</span>
+<span class="nc" id="L262">        UserExample example = new UserExample();</span>
+<span class="nc" id="L263">        example.createCriteria()</span>
+<span class="nc" id="L264">                .andIdEqualTo(Long.parseLong(userId));</span>
+        try{
+<span class="nc" id="L266">        userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L267">            return ResultDTO.okOf(&quot;邮箱绑定/更新成功！！！&quot;);</span>
+<span class="nc" id="L268">        }catch (Exception e){</span>
+<span class="nc" id="L269">            return ResultDTO.errorOf(CustomizeErrorCode.SUBMIT_MAIL_FAILED);</span>
+        }
+
+    }
+
+    public int updateAvatarById(Long userId,String url){
+<span class="nc" id="L275">        User user = userMapper.selectByPrimaryKey(userId);</span>
+<span class="nc" id="L276">        user.setAvatarUrl(url);</span>
+<span class="nc" id="L277">        return userMapper.updateByPrimaryKey(user);</span>
+    }
+
+    public int updateUsernameById(Long userId,String username){
+<span class="nc" id="L281">        User user = userMapper.selectByPrimaryKey(userId);</span>
+<span class="nc bnc" id="L282" title="All 2 branches missed.">        if(user.getName().equals(username)) return 1;</span>
+<span class="nc" id="L283">        else user.setName(username);</span>
+<span class="nc" id="L284">        return userMapper.updateByPrimaryKey(user);</span>
+    }
+
+    public UserDTO getUserDTO(User user) {
+<span class="nc" id="L288">        UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L289">        BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L290">        UserAccount userAccount = userAccountService.selectUserAccountByUserId(user.getId());</span>
+<span class="nc" id="L291">        userDTO.setGroupId(userAccount.getGroupId());</span>
+<span class="nc" id="L292">        userDTO.setVipRank(userAccount.getVipRank());</span>
+<span class="nc" id="L293">        return userDTO;</span>
+    }
+
+    public UserDTO getUserDTO(Long id) {
+<span class="nc" id="L297">        User user = userMapper.selectByPrimaryKey(id);</span>
+<span class="nc" id="L298">        UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L299">        BeanUtils.copyProperties(user,userDTO);</span>
+<span class="nc" id="L300">        UserAccount userAccount = userAccountService.selectUserAccountByUserId(user.getId());</span>
+<span class="nc" id="L301">        userDTO.setGroupId(userAccount.getGroupId());</span>
+<span class="nc" id="L302">        userDTO.setVipRank(userAccount.getVipRank());</span>
+<span class="nc" id="L303">        userDTO.setGroupStr(env.getProperty(&quot;user.group.r&quot;+userAccount.getGroupId()));</span>
+<span class="nc" id="L304">        return userDTO;</span>
+    }
+
+    public Object registerOrLoginWithMail(String mail,String password) {
+
+<span class="nc" id="L309">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L310">        userExample.createCriteria()</span>
+<span class="nc" id="L311">                .andEmailEqualTo(mail);</span>
+<span class="nc" id="L312">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc" id="L313">        User updateUser = new User();</span>
+<span class="nc bnc" id="L314" title="All 2 branches missed.">        if(password!=null)</span>
+<span class="nc" id="L315">            updateUser.setPassword(DigestUtils.sha256Hex(password+salt));</span>
+<span class="nc bnc" id="L316" title="All 2 branches missed.">        if(users.size() != 0){//登录</span>
+<span class="nc" id="L317">            User dbUser = users.get(0);</span>
+<span class="nc" id="L318">            UserDTO userDTO = getUserDTO(dbUser);</span>
+<span class="nc bnc" id="L319" title="All 4 branches missed.">            if(dbUser.getName()==null|| StringUtils.isBlank(dbUser.getName()))//数据库为空，当前为空</span>
+<span class="nc" id="L320">                updateUser.setName(getUserName(&quot;邮箱&quot;));</span>
+<span class="nc" id="L321">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+
+<span class="nc" id="L323">            UserExample example = new UserExample();</span>
+<span class="nc" id="L324">            example.createCriteria()</span>
+<span class="nc" id="L325">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L326">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L327">            return ResultDTO.okOf(tokenUtils.getToken(userDTO));</span>
+        }else {
+            //注册
+<span class="nc" id="L330">                updateUser.setEmail(mail);</span>
+<span class="nc" id="L331">                updateUser.setName(getUserName(&quot;邮箱&quot;));</span>
+<span class="nc" id="L332">                updateUser.setAvatarUrl(&quot;/images/avatar/&quot;+(int)(Math.random()*11)+&quot;.jpg&quot;);</span>
+<span class="nc" id="L333">                updateUser.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L334">                updateUser.setGmtModified(updateUser.getGmtCreate());</span>
+<span class="nc" id="L335">                userMapper.insert(updateUser);</span>
+<span class="nc" id="L336">                UserExample example = new UserExample();</span>
+<span class="nc" id="L337">                example.createCriteria()</span>
+<span class="nc" id="L338">                        .andEmailEqualTo(mail);</span>
+<span class="nc" id="L339">                List&lt;User&gt; insertUsers = userMapper.selectByExample(example);</span>
+                //System.out.println(&quot;size:&quot;+insertUsers.size());
+<span class="nc bnc" id="L341" title="All 2 branches missed.">                if(insertUsers.size() != 0){</span>
+<span class="nc" id="L342">                    User insertUser = insertUsers.get(0);</span>
+<span class="nc" id="L343">                    initUserTable(insertUser,new UserInfo());</span>
+<span class="nc" id="L344">                    UserDTO userDTO = getUserDTO(insertUser);</span>
+<span class="nc" id="L345">                    return ResultDTO.okOf(tokenUtils.getToken(userDTO));</span>
+                }
+
+        }
+
+<span class="nc" id="L350">        return ResultDTO.errorOf(&quot;未知错误&quot;);</span>
+
+
+    }
+
+    public Object updateUserPhoneById(Long userId, String phone) {
+<span class="nc" id="L356">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L357">        userExample.createCriteria()</span>
+<span class="nc" id="L358">                .andPhoneEqualTo(phone);</span>
+<span class="nc" id="L359">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc bnc" id="L360" title="All 2 branches missed.">        if(users.size() != 0){</span>
+<span class="nc" id="L361">            return ResultDTO.errorOf(CustomizeErrorCode.SUBMIT_PHONE_FAILED);</span>
+        }
+<span class="nc" id="L363">        User updateUser = new User();</span>
+<span class="nc" id="L364">        updateUser.setPhone(phone);</span>
+<span class="nc" id="L365">        UserExample example = new UserExample();</span>
+<span class="nc" id="L366">        example.createCriteria()</span>
+<span class="nc" id="L367">                .andIdEqualTo(userId);</span>
+        try{
+<span class="nc" id="L369">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L370">            return ResultDTO.okOf(&quot;手机绑定/更新成功！！！&quot;);</span>
+<span class="nc" id="L371">        }catch (Exception e){</span>
+<span class="nc" id="L372">            return ResultDTO.errorOf(CustomizeErrorCode.SUBMIT_PHONE_FAILED);</span>
+        }
+    }
+
+    public Object registerOrLoginWithPhone(String phone,String password) {
+<span class="nc" id="L377">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L378">        userExample.createCriteria()</span>
+<span class="nc" id="L379">                .andPhoneEqualTo(phone);</span>
+<span class="nc" id="L380">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc" id="L381">        User updateUser = new User();</span>
+<span class="nc bnc" id="L382" title="All 2 branches missed.">        if(password!=null)</span>
+<span class="nc" id="L383">            updateUser.setPassword(DigestUtils.sha256Hex(password+salt));</span>
+<span class="nc bnc" id="L384" title="All 2 branches missed.">        if(users.size() != 0){//登录</span>
+<span class="nc" id="L385">            User dbUser = users.get(0);</span>
+<span class="nc" id="L386">            UserDTO userDTO = getUserDTO(dbUser);</span>
+<span class="nc bnc" id="L387" title="All 4 branches missed.">            if(dbUser.getName()==null|| StringUtils.isBlank(dbUser.getName()))//数据库为空，当前为空</span>
+<span class="nc" id="L388">                updateUser.setName(getUserName(&quot;手机&quot;));</span>
+
+<span class="nc" id="L390">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+
+<span class="nc" id="L392">            UserExample example = new UserExample();</span>
+<span class="nc" id="L393">            example.createCriteria()</span>
+<span class="nc" id="L394">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L395">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L396">            return ResultDTO.okOf(tokenUtils.getToken(userDTO));</span>
+        }else {
+            //注册
+<span class="nc" id="L399">            updateUser.setPhone(phone);</span>
+<span class="nc" id="L400">            updateUser.setName(getUserName(&quot;手机&quot;));</span>
+<span class="nc" id="L401">            updateUser.setAvatarUrl(&quot;/images/avatar/&quot;+(int)(Math.random()*11)+&quot;.jpg&quot;);</span>
+<span class="nc" id="L402">            updateUser.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L403">            updateUser.setGmtModified(updateUser.getGmtCreate());</span>
+<span class="nc" id="L404">            userMapper.insert(updateUser);</span>
+<span class="nc" id="L405">            UserExample example = new UserExample();</span>
+<span class="nc" id="L406">            example.createCriteria()</span>
+<span class="nc" id="L407">                    .andPhoneEqualTo(phone);</span>
+<span class="nc" id="L408">            List&lt;User&gt; insertUsers = userMapper.selectByExample(example);</span>
+<span class="nc" id="L409">            User insertUser = insertUsers.get(0);</span>
+<span class="nc" id="L410">            initUserTable(insertUser,new UserInfo());</span>
+<span class="nc" id="L411">            UserDTO userDTO = getUserDTO(insertUser);</span>
+<span class="nc" id="L412">            return ResultDTO.okOf(tokenUtils.getToken(userDTO));</span>
+        }
+
+    }
+
+    public int createOrUpdateQq(User user, UserDTO loginuser, UserInfo userInfo) {
+<span class="nc" id="L418">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L419">        userExample.createCriteria()</span>
+<span class="nc" id="L420">                .andQqAccountIdEqualTo(user.getQqAccountId());</span>
+<span class="nc" id="L421">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc" id="L422">        User updateUser = new User();</span>
+<span class="nc bnc" id="L423" title="All 2 branches missed.">        if (users.size() == 0) {  // 插入</span>
+<span class="nc" id="L424">            user.setGmtCreate(System.currentTimeMillis());</span>
+<span class="nc" id="L425">            user.setGmtModified(user.getGmtCreate());</span>
+<span class="nc bnc" id="L426" title="All 4 branches missed.">            if(user.getName()==null|| StringUtils.isBlank(user.getName()))</span>
+<span class="nc" id="L427">                user.setName(getUserName(&quot;QQ&quot;));</span>
+<span class="nc bnc" id="L428" title="All 2 branches missed.">            if (loginuser == null) {//创建</span>
+<span class="nc" id="L429">                userMapper.insert(user);</span>
+<span class="nc" id="L430">                UserExample userExample2 = new UserExample();</span>
+<span class="nc" id="L431">                userExample2.createCriteria()</span>
+<span class="nc" id="L432">                        .andQqAccountIdEqualTo(user.getQqAccountId());</span>
+<span class="nc" id="L433">                List&lt;User&gt; users2 = userMapper.selectByExample(userExample2);</span>
+<span class="nc bnc" id="L434" title="All 2 branches missed.">                if(users2.size() != 0){//表示user表已创建</span>
+<span class="nc" id="L435">                    User dbUser = users2.get(0);</span>
+<span class="nc" id="L436">                    initUserTable(dbUser,userInfo);</span>
+                   /* userInfo.setUserId(dbUser.getId());
+                    userInfoMapper.insert(userInfo);
+                    UserAccount userAccount = new UserAccount();
+                    userAccount = initUserAccount(userAccount);
+                    userAccount.setUserId(dbUser.getId());
+                    userAccount.setGroupId(1);
+                    userAccount.setVipRank(0);
+                    userAccount.setScore(0);
+                    userAccount.setScore1(0);
+                    userAccount.setScore2(0);
+                    userAccount.setScore3(0);
+                    userAccountMapper.insert(userAccount);*/
+
+                }
+<span class="nc" id="L451">                return 1;</span>
+            }
+<span class="nc bnc" id="L453" title="All 2 branches missed.">            if (loginuser != null) {//绑定或者换绑</span>
+<span class="nc" id="L454">                updateUser.setQqAccountId(user.getQqAccountId());</span>
+<span class="nc" id="L455">                updateUserInfo(user,updateUser,loginuser,userInfo);</span>
+              /*  updateUser.setGmtModified(System.currentTimeMillis());
+                updateUser.setToken(user.getToken());
+                updateUser.setAvatarUrl(user.getAvatarUrl());
+                UserExample example = new UserExample();
+                example.createCriteria()
+                        .andIdEqualTo(loginuser.getId());
+                userMapper.updateByExampleSelective(updateUser, example);
+
+                UserInfoExample userInfoExample = new UserInfoExample();
+                userInfoExample.createCriteria()
+                        .andUserIdEqualTo(loginuser.getId());
+                List&lt;UserInfo&gt; dbUserInfos = userInfoMapper.selectByExample(userInfoExample);
+                if(dbUserInfos.size() == 0){//信息为空插入
+                    userInfo.setUserId(loginuser.getId());
+                    userInfoMapper.insert(userInfo);
+                }
+                else{//信息不空更新
+                    UserInfoExample userInfEexample = new UserInfoExample();
+                    userInfEexample.createCriteria()
+                            .andUserIdEqualTo(loginuser.getId());
+                    userInfoMapper.updateByExampleSelective(userInfo, userInfEexample);
+                }*/
+<span class="nc" id="L478">                return 2;</span>
+            }
+
+
+
+            // user.setName(getUserName(&quot;Github&quot;));
+
+        } else {
+            //登录更新
+<span class="nc" id="L487">            User dbUser = users.get(0);</span>
+<span class="nc bnc" id="L488" title="All 6 branches missed.">            if(dbUser.getName()==null&amp;&amp;(user.getName()==null|| StringUtils.isBlank(user.getName())))//数据库为空，当前为空</span>
+<span class="nc" id="L489">                updateUser.setName(getUserName(&quot;QQ&quot;));</span>
+<span class="nc" id="L490">            updateUser.setGmtModified(System.currentTimeMillis());</span>
+<span class="nc" id="L491">            updateUser.setToken(user.getToken());</span>
+            //updateUser.setAvatarUrl(user.getAvatarUrl());
+<span class="nc" id="L493">            UserExample example = new UserExample();</span>
+<span class="nc" id="L494">            example.createCriteria()</span>
+<span class="nc" id="L495">                    .andIdEqualTo(dbUser.getId());</span>
+<span class="nc" id="L496">            userMapper.updateByExampleSelective(updateUser, example);</span>
+<span class="nc" id="L497">            return 3;</span>
+        }
+<span class="nc" id="L499">        return 0;</span>
+    }
+
+    public UserAccount initUserAccount(UserAccount userAccount){
+<span class="nc" id="L503">        userAccount.setGroupId(1);</span>
+<span class="nc" id="L504">        userAccount.setVipRank(0);</span>
+<span class="nc" id="L505">        userAccount.setScore(0);</span>
+<span class="nc" id="L506">        userAccount.setScore1(0);</span>
+<span class="nc" id="L507">        userAccount.setScore2(0);</span>
+<span class="nc" id="L508">        userAccount.setScore3(0);</span>
+<span class="nc" id="L509">        return userAccount;</span>
+    }
+
+    public void initUserTable(User user,UserInfo userInfo){
+       // UserInfo userInfo = new UserInfo();
+<span class="nc" id="L514">        userInfo.setUserId(user.getId());</span>
+<span class="nc" id="L515">        userInfoMapper.insert(userInfo);</span>
+<span class="nc" id="L516">        UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L517">        userAccount = initUserAccount(userAccount);</span>
+<span class="nc" id="L518">        userAccount.setUserId(user.getId());</span>
+<span class="nc" id="L519">        userAccountMapper.insert(userAccount);</span>
+<span class="nc" id="L520">        userInfo=null;</span>
+<span class="nc" id="L521">        userAccount=null;</span>
+<span class="nc" id="L522">    }</span>
+
+    public void updateUserInfo(User user,User updateUser,UserDTO loginuser,UserInfo userInfo){
+<span class="nc" id="L525">        updateUser.setGmtModified(System.currentTimeMillis());</span>
+<span class="nc" id="L526">        updateUser.setToken(user.getToken());</span>
+        //updateUser.setAvatarUrl(user.getAvatarUrl());
+<span class="nc" id="L528">        UserExample example = new UserExample();</span>
+<span class="nc" id="L529">        example.createCriteria()</span>
+<span class="nc" id="L530">                .andIdEqualTo(loginuser.getId());</span>
+<span class="nc" id="L531">        userMapper.updateByExampleSelective(updateUser, example);</span>
+
+<span class="nc" id="L533">        UserInfoExample userInfoExample = new UserInfoExample();</span>
+<span class="nc" id="L534">        userInfoExample.createCriteria()</span>
+<span class="nc" id="L535">                .andUserIdEqualTo(loginuser.getId());</span>
+<span class="nc" id="L536">        List&lt;UserInfo&gt; dbUserInfos = userInfoMapper.selectByExample(userInfoExample);</span>
+<span class="nc bnc" id="L537" title="All 2 branches missed.">        if(dbUserInfos.size() == 0){//信息为空插入</span>
+<span class="nc" id="L538">            userInfo.setUserId(loginuser.getId());</span>
+<span class="nc" id="L539">            userInfoMapper.insert(userInfo);</span>
+        }
+        else{//信息不空更新
+<span class="nc" id="L542">            UserInfoExample userInfEexample = new UserInfoExample();</span>
+<span class="nc" id="L543">            userInfEexample.createCriteria()</span>
+<span class="nc" id="L544">                    .andUserIdEqualTo(loginuser.getId());</span>
+<span class="nc" id="L545">            userInfoMapper.updateByExampleSelective(userInfo, userInfEexample);</span>
+        }
+
+<span class="nc" id="L548">    }</span>
+
+    public Object login(Integer type, String name, String password) {
+<span class="nc" id="L551">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L552">        System.out.println(&quot;pw:&quot;+password);</span>
+<span class="nc" id="L553">        System.out.println(&quot;salt:&quot;+salt);</span>
+<span class="nc" id="L554">        System.out.println(&quot;pw+salt:&quot;+DigestUtils.sha256Hex(password+salt));</span>
+<span class="nc bnc" id="L555" title="All 2 branches missed.">        if(type==1){//手机号登录</span>
+<span class="nc" id="L556">            userExample.createCriteria().andPhoneEqualTo(name).andPasswordEqualTo(DigestUtils.sha256Hex(password+salt));</span>
+<span class="nc bnc" id="L557" title="All 2 branches missed.">        }else if(type==2){//邮箱登录</span>
+<span class="nc" id="L558">            userExample.createCriteria().andEmailEqualTo(name).andPasswordEqualTo(DigestUtils.sha256Hex(password+salt));</span>
+        }else {
+<span class="nc" id="L560">            return ResultDTO.errorOf(&quot;不支持此登录类型&quot;);</span>
+        }
+<span class="nc" id="L562">        List&lt;User&gt; users = userMapper.selectByExample(userExample);</span>
+<span class="nc bnc" id="L563" title="All 2 branches missed.">        if(users.size()!=0){</span>
+<span class="nc" id="L564">            ResultDTO resultDTO = ResultDTO.okOf(&quot;登录成功&quot;);</span>
+<span class="nc" id="L565">            resultDTO.setData(tokenUtils.getToken(getUserDTO(users.get(0))));</span>
+<span class="nc" id="L566">            return resultDTO;</span>
+        }
+<span class="nc" id="L568">        else return ResultDTO.errorOf(CustomizeErrorCode.LOGIN_FAILED);</span>
+    }
+
+    public Object register(Integer type, String name, String password) {
+<span class="nc bnc" id="L572" title="All 2 branches missed.">        if(1==type){</span>
+<span class="nc" id="L573">            return registerOrLoginWithPhone(name,password);</span>
+<span class="nc bnc" id="L574" title="All 2 branches missed.">        }else if(2==type){</span>
+            //updateUser.setEmail(name);
+           // updateUser.setName(getUserName(&quot;邮箱&quot;));
+<span class="nc" id="L577">            return registerOrLoginWithMail(name,password);</span>
+        }
+<span class="nc" id="L579">       return ResultDTO.errorOf(&quot;未知错误，请联系管理员&quot;);</span>
+    }
+
+    public PaginationDTO list(UserQueryDTO userQueryDTO) {
+        Integer totalPage;
+<span class="nc" id="L584">        Integer totalCount = userExtMapper.count(userQueryDTO);</span>
+<span class="nc" id="L585">        UserExample userExample = new UserExample();</span>
+<span class="nc" id="L586">        UserExample.Criteria criteria = userExample.createCriteria();</span>
+<span class="nc bnc" id="L587" title="All 4 branches missed.">        if(userQueryDTO.getId()!=null&amp;&amp;(userQueryDTO.getId().longValue()!=0L))</span>
+<span class="nc" id="L588">            criteria.andIdEqualTo(userQueryDTO.getId());</span>
+<span class="nc bnc" id="L589" title="All 2 branches missed.">        if(StringUtils.isNotBlank(userQueryDTO.getName()))</span>
+<span class="nc" id="L590">            criteria.andNameEqualTo(userQueryDTO.getName());</span>
+<span class="nc bnc" id="L591" title="All 2 branches missed.">        if(StringUtils.isNotBlank(userQueryDTO.getPhone()))</span>
+<span class="nc" id="L592">            criteria.andPhoneEqualTo(userQueryDTO.getPhone());</span>
+<span class="nc bnc" id="L593" title="All 2 branches missed.">        if(StringUtils.isNotBlank(userQueryDTO.getEmail()))</span>
+<span class="nc" id="L594">            criteria.andEmailEqualTo(userQueryDTO.getEmail());</span>
+
+
+<span class="nc bnc" id="L597" title="All 2 branches missed.">        if (totalCount % userQueryDTO.getSize() == 0) {</span>
+<span class="nc" id="L598">            totalPage = totalCount / userQueryDTO.getSize();</span>
+        } else {
+<span class="nc" id="L600">            totalPage = totalCount / userQueryDTO.getSize() + 1;</span>
+        }
+
+<span class="nc bnc" id="L603" title="All 2 branches missed.">        if (userQueryDTO.getPage() &gt; totalPage) {</span>
+<span class="nc" id="L604">            userQueryDTO.setPage(totalPage);</span>
+        }
+
+<span class="nc bnc" id="L607" title="All 2 branches missed.">        Integer offset = userQueryDTO.getPage() &lt; 1 ? 0 : userQueryDTO.getSize() * (userQueryDTO.getPage() - 1);</span>
+<span class="nc" id="L608">        userQueryDTO.setOffset(offset);</span>
+<span class="nc" id="L609">        userExample.setOrderByClause(userQueryDTO.getSort()+&quot; &quot;+userQueryDTO.getOrder());</span>
+
+<span class="nc" id="L611">        List&lt;User&gt; users = userMapper.selectByExampleWithRowbounds(userExample,new RowBounds(userQueryDTO.getSize()*(userQueryDTO.getPage()-1), userQueryDTO.getSize()));</span>
+<span class="nc" id="L612">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L613">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc bnc" id="L614" title="All 2 branches missed.">        if (users.size() == 0) {</span>
+<span class="nc" id="L615">            paginationDTO.setPage(0);</span>
+<span class="nc" id="L616">            paginationDTO.setTotalPage(0);</span>
+<span class="nc" id="L617">            paginationDTO.setData(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L618">            return paginationDTO;</span>
+        }
+<span class="nc" id="L620">        List&lt;UserDTO&gt; userDTOs = new ArrayList&lt;&gt;();</span>
+<span class="nc bnc" id="L621" title="All 2 branches missed.">        for (User user : users) {</span>
+<span class="nc" id="L622">            userDTOs.add(getUserDTO(user));</span>
+<span class="nc" id="L623">        }</span>
+<span class="nc" id="L624">        paginationDTO.setData(userDTOs);</span>
+<span class="nc" id="L625">        paginationDTO.setPagination(totalPage,userQueryDTO.getPage());</span>
+<span class="nc" id="L626">        return paginationDTO;</span>
+        //return userDTOs;
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.5.201910111838</span></div></body></html>

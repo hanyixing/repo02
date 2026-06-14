@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cn.niter.forum.api.CommentApiTest
+-------------------------------------------------------------------------------
+Tests run: 19, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.529 s - in cn.niter.forum.api.CommentApiTest
