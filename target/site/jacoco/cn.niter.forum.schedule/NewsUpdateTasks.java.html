@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NewsUpdateTasks.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.schedule</a> &gt; <span class="el_source">NewsUpdateTasks.java</span></div><h1>NewsUpdateTasks.java</h1><pre class="source lang-java linenums">package cn.niter.forum.schedule;
+
+
+import cn.niter.forum.enums.NewsColumnEnum;
+import cn.niter.forum.provider.AliProvider;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.util.Date;
+
+@Component
+<span class="nc" id="L14">@Slf4j</span>
+<span class="nc" id="L15">public class NewsUpdateTasks {</span>
+    @Autowired
+    private AliProvider aliProvider;
+
+    @Scheduled(cron = &quot;0 7 10 * * ?&quot;) //每天10点7分更新
+    public void updateDiannaoNewsSchedule() {
+<span class="nc" id="L21">        log.info(&quot;updateDiannaoNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L22">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_DIANNAO.getStrId(),1);</span>
+<span class="nc" id="L23">        log.info(&quot;updateDiannaoNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L24">    }</span>
+    @Scheduled(cron = &quot;0 2 8,13,18,23 * * ?&quot;) //每天1,9,17更新
+    public void updateGuoneiNewsSchedule() {
+<span class="nc" id="L27">        log.info(&quot;updateGuoneiNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L28">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_GUONEI.getStrId(),20);</span>
+<span class="nc" id="L29">        log.info(&quot;updateGuoneiNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L30">    }</span>
+    @Scheduled(cron = &quot;0 8 11 * * ?&quot;) //每天11点8分更新
+    public void updateHulianwangNewsSchedule() {
+<span class="nc" id="L33">        log.info(&quot;updateHulianwangNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L34">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_HULIANWANG.getStrId(),1);</span>
+<span class="nc" id="L35">        log.info(&quot;updateHulianwangNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L36">    }</span>
+    @Scheduled(cron = &quot;0 9 12 * * ?&quot;) //每天12点9分更新
+    public void updateKejiNewsSchedule() {
+<span class="nc" id="L39">        log.info(&quot;updateKejiNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L40">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_KEJI.getStrId(),1);</span>
+<span class="nc" id="L41">        log.info(&quot;updateKejiNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L42">    }</span>
+    @Scheduled(cron = &quot;0 10 13 * * ?&quot;)//每天13点10分更新
+    public void updateKepuNewsSchedule() {
+<span class="nc" id="L45">        log.info(&quot;updateKepuNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L46">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_KEPU.getStrId(),1);</span>
+<span class="nc" id="L47">        log.info(&quot;updateKepuNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L48">    }</span>
+    @Scheduled(cron = &quot;0 6 6,13,20 * * ?&quot;)
+    public void updateShumaNewsSchedule() {
+<span class="nc" id="L51">        log.info(&quot;updateShumaNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L52">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_SHUMA.getStrId(),15);</span>
+<span class="nc" id="L53">        log.info(&quot;updateShumaNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L54">    }</span>
+    @Scheduled(cron = &quot;0 7 7,15,23 * * ?&quot;)
+    public void updateTiyuNewsSchedule() {
+<span class="nc" id="L57">        log.info(&quot;updateTiyuNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L58">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_TIYU.getStrId(),15);</span>
+<span class="nc" id="L59">        log.info(&quot;updateTiyuNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L60">    }</span>
+    @Scheduled(cron = &quot;0 8 12,22 * * ?&quot;) //每天1,9,17更新
+    public void updateYuleNewsSchedule() {
+<span class="nc" id="L63">        log.info(&quot;updateYuleNewsSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L64">        aliProvider.autoGetNews(NewsColumnEnum.NEWS_COLUMN_YULE.getStrId(),15);</span>
+<span class="nc" id="L65">        log.info(&quot;updateYuleNewsSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L66">    }</span>
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

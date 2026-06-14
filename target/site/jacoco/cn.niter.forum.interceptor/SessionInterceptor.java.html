@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SessionInterceptor.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.interceptor</a> &gt; <span class="el_source">SessionInterceptor.java</span></div><h1>SessionInterceptor.java</h1><pre class="source lang-java linenums">package cn.niter.forum.interceptor;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.cache.LoginUserCache;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.UserAccountMapper;
+import cn.niter.forum.mapper.UserMapper;
+import cn.niter.forum.service.AdService;
+import cn.niter.forum.util.TokenUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
+import org.springframework.stereotype.Service;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.servlet.resource.ResourceHttpRequestHandler;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.lang.reflect.Method;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+@Service
+<span class="nc" id="L33">public class SessionInterceptor implements HandlerInterceptor {</span>
+    @Autowired
+    private UserMapper userMapper;
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+    @Autowired
+    private LoginUserCache loginUserCache;
+    @Autowired
+    private AdService adService;
+    @Autowired
+    TokenUtils tokenUtils;
+   /* @Value(&quot;${github.redirect.uri}&quot;)
+    private String redirectUri;
+    @Value(&quot;${baidu.redirect.uri}&quot;)
+    private String baiduRedirectUri;
+    @Value(&quot;${weibo.redirect.uri}&quot;)
+    private String weiboRedirectUri;
+    @Value(&quot;${qq.redirect.uri}&quot;)
+    private String qqRedirectUri;*/
+
+    @Override
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+<span class="nc" id="L55">        String referer = request.getHeader(&quot;referer&quot;);//告知服务器请求的原始资源的URI，其用于所有类型的请求，并且包括：协议+域名+查询参数（注意，不包含锚点信息）。因为原始的URI中的查询参数可能包含ID或密码等敏感信息，如果写入referer，则可能导致信息泄露。</span>
+
+<span class="nc" id="L57">        String host = request.getHeader(&quot;host&quot;);//客户端指定自己想访问的WEB服务器的域名/IP 地址和端口号。 在任何类型请求中，request都会包含此header信息。</span>
+       //处理静态资源
+<span class="nc bnc" id="L59" title="All 2 branches missed.">       if (handler instanceof ResourceHttpRequestHandler){</span>
+<span class="nc bnc" id="L60" title="All 4 branches missed.">           if(referer!=null&amp;&amp;(!host.equals(referer.split(&quot;//&quot;)[1].split(&quot;/&quot;)[0]))){//静态资源防盗链</span>
+<span class="nc" id="L61">               response.setStatus(403);</span>
+<span class="nc" id="L62">               return false;</span>
+           }
+<span class="nc" id="L64">           return true;</span>
+       }
+
+       //拦截非本站post请求，如果你需要改造为前后端分离项目，此处代码可能会有所影响
+      /* String origin = request.getHeader(&quot;origin&quot;);//用来说明请求从哪里发起的，包括，且仅仅包括协议和域名。post请求才有，这个参数一般只存在于CORS跨域请求中，可以看到response有对应的header：Access-Control-Allow-Origin。
+       if(origin!=null&amp;&amp;(!host.equals(origin.split(&quot;//&quot;)[1])||referer==null)){
+           response.setStatus(406);
+           return false;
+       }*/
+
+        //设置广告
+    /*    for (AdPosEnum adPos : AdPosEnum.values()) {
+            request.getServletContext().setAttribute(adPos.name(), adService.list(adPos.name()));
+        }*/
+<span class="nc" id="L78">        HandlerMethod handlerMethod=(HandlerMethod)handler;</span>
+<span class="nc" id="L79">        Method method=handlerMethod.getMethod();</span>
+<span class="nc" id="L80">        String token=null;</span>
+<span class="nc" id="L81">        ResultDTO resultDTO=null;</span>
+<span class="nc" id="L82">        Cookie[] cookies = request.getCookies();</span>
+<span class="nc" id="L83">        boolean hashToken = false;</span>
+<span class="nc bnc" id="L84" title="All 4 branches missed.">        if(cookies!=null&amp;&amp;cookies.length!=0){</span>
+<span class="nc bnc" id="L85" title="All 2 branches missed.">            for (Cookie cookie : cookies) {</span>
+<span class="nc bnc" id="L86" title="All 2 branches missed.">                if(cookie.getName().equals(&quot;token&quot;)){</span>
+<span class="nc" id="L87">                    token=cookie.getValue();</span>
+<span class="nc bnc" id="L88" title="All 2 branches missed.">                    if(token!=null) {</span>
+<span class="nc" id="L89">                        hashToken=true;</span>
+<span class="nc" id="L90">                        resultDTO = tokenUtils.verifyToken(token);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">                        if(resultDTO.getCode()==200){</span>
+<span class="nc" id="L92">                            UserDTO userDTO = (UserDTO) resultDTO.getData();</span>
+<span class="nc" id="L93">                            request.setAttribute(&quot;loginUser&quot;,userDTO);</span>
+<span class="nc" id="L94">                            loginUserCache.putLoginUser(userDTO.getId(),System.currentTimeMillis());</span>
+                             //return true;
+<span class="nc" id="L96">                        }</span>
+                    }
+                    //检查有没有需要用户权限的注解
+                   /* if (method.isAnnotationPresent(UserLoginToken.class)) {
+                        UserLoginToken userLoginToken = method.getAnnotation(UserLoginToken.class);
+                        if (userLoginToken.required()) {
+                            // 执行认证
+                            if (token == null||resultDTO.getCode()!=200) {
+                                response.setStatus(401);
+                                throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);
+                                //return false;
+                            }*/
+                            // 获取 token 中的 user id
+               /* String userId;
+                try {
+                    userId = JWT.decode(token).getAudience().get(0);
+                } catch (JWTDecodeException j) {
+                    throw new RuntimeException(&quot;401-1&quot;);
+                }
+                User user = userService.findUserById(userId);
+                if (user == null) {
+                    throw new RuntimeException(&quot;用户不存在，请重新登录&quot;);
+                }*/
+                            // 验证 token
+              /*  JWTVerifier jwtVerifier = JWT.require(Algorithm.HMAC256(user.getPassword())).withIssuer(&quot;NiterUser&quot;).build();
+                try {
+                    DecodedJWT verify = jwtVerifier.verify(token);
+                    Map&lt;String, Claim&gt; map=verify.getClaims();
+                    Map&lt;String, String&gt; resultMap = new HashMap&lt;&gt;(map.size());
+                    map.forEach((k, v) -&gt; resultMap.put(k, v.asString()));
+                    System.out.println(&quot;resultMap&quot;+JSON.toJSONString(resultMap));
+
+                } catch (JWTVerificationException e) {
+                    throw new RuntimeException(&quot;401-2&quot;);
+                }*/
+                          /*  return true;
+                        }
+                    }*/
+                    break;
+                }
+            }
+        }
+
+
+<span class="nc bnc" id="L140" title="All 2 branches missed.">        if (method.isAnnotationPresent(UserLoginToken.class)) {</span>
+<span class="nc" id="L141">            UserLoginToken userLoginToken = method.getAnnotation(UserLoginToken.class);</span>
+<span class="nc bnc" id="L142" title="All 2 branches missed.">            if (userLoginToken.required()) {</span>
+                // 执行认证
+<span class="nc bnc" id="L144" title="All 4 branches missed.">                if ((!hashToken)||resultDTO.getCode()!=200) {</span>
+                    //response.setStatus(401);
+                   // new CustomizeException(CustomizeErrorCode.NO_LOGIN);
+                   // return false;
+<span class="nc" id="L148">                    throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+                }
+            }
+        }
+
+
+
+<span class="nc" id="L155">        return true;</span>
+    }
+
+    @Override
+    public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler, @Nullable ModelAndView modelAndView) throws Exception {
+
+<span class="nc" id="L161">    }</span>
+
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, @Nullable Exception ex) throws Exception {
+
+<span class="nc" id="L166">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

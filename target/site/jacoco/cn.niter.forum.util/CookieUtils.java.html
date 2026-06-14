@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CookieUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.util</a> &gt; <span class="el_source">CookieUtils.java</span></div><h1>CookieUtils.java</h1><pre class="source lang-java linenums">package cn.niter.forum.util;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import javax.servlet.http.Cookie;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/5/9 22:04
+ * @site niter.cn
+ */
+
+@Component(&quot;CookieUtils&quot;)
+<span class="nc" id="L16">public class CookieUtils {</span>
+    @Value(&quot;${site.main.domain}&quot;)
+    private String domain;
+
+    public Cookie getCookie(String key,String value,int time) {
+<span class="nc" id="L21">        Cookie cookie = new Cookie(key, value);</span>
+<span class="nc" id="L22">        cookie.setSecure(true);   //服务只能通过https来进行cookie的传递，使用http服务无法提供服务。</span>
+<span class="nc" id="L23">        cookie.setHttpOnly(true);//通过js脚本是无法获取到cookie的信息的。防止XSS攻击。</span>
+<span class="nc" id="L24">        cookie.setMaxAge(time);//缩短为三天86400 * 3 * 1</span>
+<span class="nc" id="L25">        cookie.setDomain(domain);</span>
+<span class="nc" id="L26">        cookie.setPath(&quot;/&quot;);</span>
+<span class="nc" id="L27">        return cookie;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

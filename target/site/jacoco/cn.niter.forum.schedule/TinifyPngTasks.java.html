@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TinifyPngTasks.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.schedule</a> &gt; <span class="el_source">TinifyPngTasks.java</span></div><h1>TinifyPngTasks.java</h1><pre class="source lang-java linenums">package cn.niter.forum.schedule;
+
+
+import cn.niter.forum.cache.TinifyPngCache;
+import cn.niter.forum.dto.TinifyPngDTO;
+import cn.niter.forum.provider.QCloudProvider;
+import cn.niter.forum.provider.TinifyProvider;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Date;
+import java.util.List;
+
+@Component
+<span class="nc" id="L19">@Slf4j</span>
+<span class="nc" id="L20">public class TinifyPngTasks {</span>
+
+    @Autowired
+    private TinifyPngCache tinifyPngCache;
+    @Autowired
+    private TinifyProvider tinifyProvider;
+    @Autowired
+    private QCloudProvider qCloudProvider;
+
+    @Scheduled(cron = &quot;0 11 13,23 * * ?&quot;)
+    public void tinifyPngSchedule() {
+<span class="nc" id="L31">        log.info(&quot;tinifyPngSchedule start {}&quot;, new Date());</span>
+<span class="nc" id="L32">        List&lt;TinifyPngDTO&gt; images = tinifyPngCache.get();</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">        if(images.size()&gt;0){</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">            for (TinifyPngDTO image : images) {</span>
+                try {
+<span class="nc" id="L36">                    InputStream streamfromUrl = tinifyProvider.getStreamfromUrl(image.getUrl());</span>
+<span class="nc" id="L37">                    String img = qCloudProvider.uploadtoBucket(streamfromUrl, &quot;img&quot;, &quot;image/png&quot;, image.getUser(), image.getFileName(), (long)streamfromUrl.available());</span>
+<span class="nc" id="L38">                    log.info(img+&quot;已压缩并上传覆盖 {}&quot;, new Date());</span>
+
+<span class="nc" id="L40">                } catch (IOException e) {</span>
+<span class="nc" id="L41">                    e.printStackTrace();</span>
+<span class="nc" id="L42">                }</span>
+
+<span class="nc" id="L44">            }</span>
+
+<span class="nc" id="L46">            tinifyPngCache.clear();</span>
+        }else {
+<span class="nc" id="L48">            log.info(&quot;此时间段没有需要压缩的png图片 {}&quot;, new Date());</span>
+        }
+
+<span class="nc" id="L51">        log.info(&quot;tinifyPngSchedule stop {}&quot;, new Date());</span>
+<span class="nc" id="L52">    }</span>
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

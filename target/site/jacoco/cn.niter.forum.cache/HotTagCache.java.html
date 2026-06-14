@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>HotTagCache.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.cache</a> &gt; <span class="el_source">HotTagCache.java</span></div><h1>HotTagCache.java</h1><pre class="source lang-java linenums">package cn.niter.forum.cache;
+
+import cn.niter.forum.dto.HotTagDTO;
+import lombok.Data;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+
+@Component
+<span class="nc bnc" id="L13" title="All 14 branches missed.">@Data</span>
+public class HotTagCache {
+<span class="nc" id="L15">    private List&lt;String&gt; hots = new ArrayList&lt;&gt;();</span>
+
+    public void updateTags(Map&lt;String, Integer&gt; tags) {
+<span class="nc" id="L18">        int max = 12;</span>
+<span class="nc" id="L19">        PriorityQueue&lt;HotTagDTO&gt; priorityQueue = new PriorityQueue&lt;&gt;(max);</span>
+
+<span class="nc" id="L21">        tags.forEach((name, priority) -&gt; {</span>
+<span class="nc" id="L22">            HotTagDTO hotTagDTO = new HotTagDTO();</span>
+<span class="nc" id="L23">            hotTagDTO.setName(name);</span>
+<span class="nc" id="L24">            hotTagDTO.setPriority(priority);</span>
+<span class="nc bnc" id="L25" title="All 2 branches missed.">            if (priorityQueue.size() &lt; max) {//热门标签个数小于max就直接往里面放当前标签</span>
+<span class="nc" id="L26">                priorityQueue.add(hotTagDTO);</span>
+            } else {//热门标签个数大于等于max
+<span class="nc" id="L28">                HotTagDTO minHot = priorityQueue.peek();//拿出热门标签中的最小标签</span>
+<span class="nc bnc" id="L29" title="All 2 branches missed.">                if (hotTagDTO.compareTo(minHot) &gt; 0) {//当前标签比最小标签大</span>
+<span class="nc" id="L30">                    priorityQueue.poll();</span>
+<span class="nc" id="L31">                    priorityQueue.add(hotTagDTO);</span>
+                }
+            }
+<span class="nc" id="L34">        });</span>
+
+
+<span class="nc" id="L37">        List&lt;String&gt; sortedTags = new ArrayList&lt;&gt;();</span>
+
+        //一个一个拿出热门标签
+<span class="nc" id="L40">        HotTagDTO poll = priorityQueue.poll();</span>
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        while (poll != null) {</span>
+<span class="nc" id="L42">            sortedTags.add(0, poll.getName());</span>
+<span class="nc" id="L43">            poll = priorityQueue.poll();</span>
+        }
+<span class="nc" id="L45">        hots = sortedTags;</span>
+<span class="nc" id="L46">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

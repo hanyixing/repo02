@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">QuestionController.java</span></div><h1>QuestionController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.enums.CommentTypeEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.model.Question;
+import cn.niter.forum.service.CommentService;
+import cn.niter.forum.service.QuestionService;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 17:27
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L32">public class QuestionController {</span>
+    @Autowired
+    private QuestionService questionService;
+    @Autowired
+    private CommentService commentService;
+    @Autowired
+    private Environment env;
+
+    @Value(&quot;${vaptcha.vid}&quot;)
+    private String vaptcha_vid;
+
+//NiterForum1.x-&gt;2.x过渡
+    @GetMapping(&quot;/question/{id}&quot;)
+    public String question(@PathVariable(name = &quot;id&quot;) Long id, Model model){
+<span class="nc" id="L46">        return &quot;redirect:/p/&quot;+id;</span>
+    }
+
+
+    @GetMapping(value = {&quot;/p/{id}&quot;,&quot;/article/{id}&quot;})
+    public String po(@PathVariable(name = &quot;id&quot;) Long id, HttpServletRequest request,Model model,@RequestParam(name = &quot;to&quot;,required = false)String to){
+<span class="nc" id="L52">        UserDTO viewUser = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        Long viewUser_id;
+<span class="nc bnc" id="L54" title="All 2 branches missed.">        if(viewUser==null){</span>
+<span class="nc" id="L55">            viewUser_id=0L;</span>
+        }
+<span class="nc" id="L57">        else viewUser_id=viewUser.getId();</span>
+<span class="nc" id="L58">        QuestionDTO questionDTO = questionService.getById(id,viewUser_id);</span>
+        //UserAccount userAccount = (UserAccount)request.getSession().getAttribute(&quot;userAccount&quot;);
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if(viewUser==null){</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">            if(questionDTO.getPermission()!=0){</span>
+<span class="nc" id="L62">                model.addAttribute(&quot;rsTitle&quot;, &quot;您无权访问！&quot;);</span>
+<span class="nc" id="L63">                model.addAttribute(&quot;rsMessage&quot;, &quot;该贴设置了权限，游客不可见，快去登录吧&quot;);</span>
+<span class="nc" id="L64">                return &quot;result&quot;;</span>
+            }
+        }
+<span class="nc bnc" id="L67" title="All 4 branches missed.">        else if(questionDTO.getPermission()&gt;viewUser.getGroupId()&amp;&amp;questionDTO.getCreator()!=viewUser.getId()){</span>
+<span class="nc" id="L68">            model.addAttribute(&quot;rsTitle&quot;, &quot;您无权访问！&quot;);</span>
+<span class="nc" id="L69">            model.addAttribute(&quot;rsMessage&quot;, &quot;该贴仅作者和&quot;+env.getProperty(&quot;user.group.r&quot;+questionDTO.getPermission())+&quot;及以上的用户可以访问，快去多多发帖提升等级或者开通VIP畅享全站！&quot;);</span>
+<span class="nc" id="L70">            return &quot;result&quot;;</span>
+        }
+<span class="nc" id="L72">        List&lt;QuestionDTO&gt; relatedQuestions = questionService.selectRelated(questionDTO);</span>
+<span class="nc" id="L73">        List&lt;CommentDTO&gt; comments = commentService.listByTargetId(id, CommentTypeEnum.QUESTION);</span>
+        //累加阅读数
+<span class="nc" id="L75">        questionService.incView(id);</span>
+        //这里提取简短描述
+<span class="nc" id="L77">        String description=questionDTO.getDescription();</span>
+<span class="nc" id="L78">        String textDescription = description.replaceAll(&quot;&lt;/?[^&gt;]+&gt;&quot;, &quot;&quot;); //剔出&lt;html&gt;的标签</span>
+<span class="nc" id="L79">        textDescription = textDescription.replaceAll(&quot;&lt;a&gt;\\s*|\t|\r|\n&lt;/a&gt;&quot;, &quot;&quot;);//去除字符串中的空格,回车,换行符,制表符</span>
+<span class="nc" id="L80">        textDescription = textDescription.replaceAll(&quot;&amp;nbsp;&quot;, &quot;&quot;);//去除&amp;nbsp;</span>
+<span class="nc bnc" id="L81" title="All 2 branches missed.">        if(textDescription.length()&gt;100) textDescription=textDescription.substring(0,100);</span>
+        //System.out.println(textDescription);
+<span class="nc" id="L83">        model.addAttribute(&quot;textDescription&quot;, questionDTO.getTitle()+&quot;..&quot;+textDescription);</span>
+<span class="nc" id="L84">        model.addAttribute(&quot;question&quot;, questionDTO);</span>
+<span class="nc" id="L85">        model.addAttribute(&quot;comments&quot;, comments);</span>
+<span class="nc" id="L86">        model.addAttribute(&quot;relatedQuestions&quot;, relatedQuestions);</span>
+<span class="nc" id="L87">        model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+<span class="nc" id="L88">        model.addAttribute(&quot;vaptcha_vid&quot;, vaptcha_vid);</span>
+<span class="nc bnc" id="L89" title="All 2 branches missed.">        if(&quot;article&quot;.equals(to)) return &quot;home/detail&quot;;</span>
+<span class="nc" id="L90">        return &quot;p/detail&quot;;</span>
+    }
+
+    @PostMapping(&quot;/p/del/id&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; delQuestionById(HttpServletRequest request,
+                                                     @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id) {
+
+<span class="nc" id="L98">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //UserAccount userAccount = (UserAccount) request.getSession().getAttribute(&quot;userAccount&quot;);
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L101">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L103">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L104" title="All 4 branches missed.">        if(id==null||id==0) {</span>
+<span class="nc" id="L105">            map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L106">            map.put(&quot;msg&quot;,&quot;妈呀，出问题啦！&quot;);</span>
+        }
+        else{
+
+<span class="nc" id="L110">            int c = questionService.delQuestionById(user.getId(),user.getGroupId(),id);</span>
+<span class="nc bnc" id="L111" title="All 2 branches missed.">            if(c==0) {</span>
+<span class="nc" id="L112">                map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L113">                map.put(&quot;msg&quot;,&quot;哎呀，该贴已删除或您无权删除！&quot;);</span>
+            }
+            else {
+<span class="nc" id="L116">                map.put(&quot;code&quot;,200);</span>
+<span class="nc" id="L117">                map.put(&quot;msg&quot;,&quot;恭喜您，成功删除&quot;+c+&quot;条帖子！&quot;);</span>
+            }
+        }
+<span class="nc" id="L120">        return map;</span>
+
+    }
+
+    @ResponseBody
+    @RequestMapping(value = &quot;/api/question/list&quot;, method = RequestMethod.POST)
+    public ResultDTO&lt;List&lt;CommentDTO&gt;&gt; questionList(
+            /*@RequestParam(name = &quot;commentator&quot;,required = false) Long commentator
+            ,@RequestParam(name = &quot;type&quot;,required = false) Integer type
+            ,@RequestParam(name = &quot;id&quot;,required = false) Long id
+            ,@RequestParam(name = &quot;parentId&quot;,required = false) Long parentId*/
+            @RequestBody QuestionQueryDTO questionQueryDTO
+    ) {
+<span class="nc" id="L133">        PaginationDTO paginationDTO = questionService.listByQuestionQueryDTO(questionQueryDTO);</span>
+
+
+<span class="nc" id="L136">        return ResultDTO.okOf(paginationDTO);</span>
+    }
+
+
+
+
+    @PostMapping(&quot;/p/set/id&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; setQuestionById(HttpServletRequest request,
+                                              @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id
+                                             ,@RequestParam(name = &quot;rank&quot;,required = false) Integer rank
+                                             ,@RequestParam(name = &quot;field&quot;,required = false) String field
+                                             ,@RequestParam(name = &quot;json&quot;,required = false) String json) {
+
+<span class="nc" id="L150">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //UserAccount userAccount = (UserAccount) request.getSession().getAttribute(&quot;userAccount&quot;);
+<span class="nc bnc" id="L152" title="All 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L153">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L155">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L156" title="All 6 branches missed.">        if(id==null||id==0||field==null) {</span>
+<span class="nc" id="L157">            map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L158">            map.put(&quot;msg&quot;,&quot;妈呀，出问题啦！&quot;);</span>
+<span class="nc" id="L159">            return map;</span>
+        }
+<span class="nc" id="L161">        Question question = questionService.getQuestionById(id);</span>
+<span class="nc bnc" id="L162" title="All 4 branches missed.">        if(!(question.getCreator().longValue()==user.getId()||user.getGroupId()&gt;=18)){</span>
+<span class="nc" id="L163">            map.put(&quot;code&quot;,500);</span>
+<span class="nc" id="L164">            map.put(&quot;msg&quot;,&quot;您无权进行此操作！&quot;);</span>
+<span class="nc" id="L165">            return map;</span>
+        }
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        if(&quot;stick&quot;.equals(field)){</span>
+<span class="nc bnc" id="L168" title="All 2 branches missed.">            if(rank==1) question.setStatus(question.getStatus()|2);</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            if(rank==0) question.setStatus(question.getStatus()&amp;253);</span>
+        }
+<span class="nc bnc" id="L171" title="All 2 branches missed.">        if(&quot;essence&quot;.equals(field)){</span>
+<span class="nc bnc" id="L172" title="All 2 branches missed.">            if(rank==1) question.setStatus(question.getStatus()|1);</span>
+<span class="nc bnc" id="L173" title="All 2 branches missed.">            if(rank==0) question.setStatus(question.getStatus()&amp;254);</span>
+        }
+<span class="nc bnc" id="L175" title="All 2 branches missed.">        if(&quot;promote&quot;.equals(field)){</span>
+<span class="nc" id="L176">            question.setGmtLatestComment(System.currentTimeMillis());</span>
+        }
+<span class="nc bnc" id="L178" title="All 2 branches missed.">        if(&quot;admin&quot;.equals(field)){</span>
+<span class="nc" id="L179">            JSONObject obj= JSON.parseObject(json);</span>
+<span class="nc" id="L180">            question.setColumn2(obj.getInteger(&quot;column2&quot;));</span>
+<span class="nc" id="L181">            question.setPermission(obj.getInteger(&quot;permission&quot;));</span>
+        }
+<span class="nc bnc" id="L183" title="All 2 branches missed.">        if(questionService.updateQuestion(question)==1){</span>
+<span class="nc" id="L184">            map.put(&quot;code&quot;,200);</span>
+<span class="nc" id="L185">            map.put(&quot;msg&quot;,&quot;恭喜您，设置成功！&quot;);</span>
+        }
+<span class="nc" id="L187">        return map;</span>
+
+    }
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

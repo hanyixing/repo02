@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AdminController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">AdminController.java</span></div><h1>AdminController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.dto.PaginationDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.UserAccountMapper;
+import cn.niter.forum.model.UserAccount;
+import cn.niter.forum.model.UserAccountExample;
+import cn.niter.forum.service.QuestionService;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/5/6 22:38
+ * @site niter.cn
+ */
+@Controller
+<span class="nc" id="L28">public class AdminController {</span>
+
+
+    @Autowired
+    private QuestionService questionService;
+    @Autowired
+    private UserAccountMapper userAccountMapper;
+
+    @GetMapping(&quot;/admin2508&quot;)
+    public String index(HttpServletRequest request,
+                       Model model){
+<span class="nc" id="L39">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+
+<span class="nc bnc" id="L41" title="All 2 branches missed.">        if(user==null){</span>
+<span class="nc" id="L42">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+
+<span class="nc" id="L45">        return &quot;admin/index&quot;;</span>
+    }
+
+    @GetMapping(&quot;/admin2538/p/{action}&quot;)
+    public String p(HttpServletRequest request,
+                    @PathVariable(name = &quot;action&quot;) String action,
+                    Model model,
+                    @RequestParam(name = &quot;page&quot;,defaultValue = &quot;1&quot;)Integer page,
+                    @RequestParam(name = &quot;size&quot;,defaultValue = &quot;10&quot;)Integer size){
+<span class="nc" id="L54">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+
+<span class="nc bnc" id="L56" title="All 2 branches missed.">        if(user==null){</span>
+<span class="nc" id="L57">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L59">        UserAccount userAccount =null;</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">        if(user!=null){</span>
+<span class="nc" id="L61">            userAccount = new UserAccount();</span>
+<span class="nc" id="L62">            BeanUtils.copyProperties(user,userAccount);</span>
+<span class="nc" id="L63">            userAccount.setUserId(user.getId());</span>
+        }
+<span class="nc bnc" id="L65" title="All 2 branches missed.">        if(&quot;list&quot;.equals(action)){</span>
+<span class="nc" id="L66">            model.addAttribute(&quot;section&quot;, &quot;list&quot;);</span>
+<span class="nc" id="L67">            model.addAttribute(&quot;sectionName&quot;, &quot;帖子列表&quot;);</span>
+<span class="nc" id="L68">            PaginationDTO pagination = questionService.listwithColumn(null, null, null, page,size,null,userAccount);</span>
+
+           // PaginationDTO pagination = questionService.listByUserId(user.getId(), page, size);
+<span class="nc" id="L71">            model.addAttribute(&quot;pagination&quot;,pagination);</span>
+<span class="nc" id="L72">            model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+        }
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        if(&quot;likes&quot;.equals(action)){</span>
+<span class="nc" id="L75">            PaginationDTO paginationDTO = questionService.listByExample(user.getId(), page, size,&quot;likes&quot;);</span>
+<span class="nc" id="L76">            model.addAttribute(&quot;section&quot;, &quot;likes&quot;);</span>
+<span class="nc" id="L77">            model.addAttribute(&quot;pagination&quot;, paginationDTO);</span>
+<span class="nc" id="L78">            model.addAttribute(&quot;sectionName&quot;, &quot;我的收藏&quot;);</span>
+<span class="nc" id="L79">            model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+        }
+
+<span class="nc" id="L82">        return &quot;admin/p&quot;;</span>
+    }
+
+    @GetMapping(&quot;/admin2568/user/{action}&quot;)
+    public String user(HttpServletRequest request,
+                    @PathVariable(name = &quot;action&quot;) String action,
+                    Model model,
+                    @RequestParam(name = &quot;page&quot;,defaultValue = &quot;1&quot;)Integer page,
+                    @RequestParam(name = &quot;size&quot;,defaultValue = &quot;10&quot;)Integer size){
+<span class="nc" id="L91">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if(user==null){</span>
+<span class="nc" id="L94">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+
+<span class="nc bnc" id="L97" title="All 2 branches missed.">        if(&quot;set&quot;.equals(action)){</span>
+<span class="nc" id="L98">            model.addAttribute(&quot;section&quot;, &quot;account&quot;);</span>
+<span class="nc" id="L99">            model.addAttribute(&quot;sectionName&quot;, &quot;用户设置&quot;);</span>
+<span class="nc" id="L100">            model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+        }
+<span class="nc bnc" id="L102" title="All 2 branches missed.">        if(&quot;likes&quot;.equals(action)){</span>
+<span class="nc" id="L103">            PaginationDTO paginationDTO = questionService.listByExample(user.getId(), page, size,&quot;likes&quot;);</span>
+<span class="nc" id="L104">            model.addAttribute(&quot;section&quot;, &quot;likes&quot;);</span>
+<span class="nc" id="L105">            model.addAttribute(&quot;pagination&quot;, paginationDTO);</span>
+<span class="nc" id="L106">            model.addAttribute(&quot;sectionName&quot;, &quot;我的收藏&quot;);</span>
+<span class="nc" id="L107">            model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+        }
+
+<span class="nc" id="L110">        return &quot;admin/user&quot;;</span>
+    }
+
+    @PostMapping(&quot;/user2588/setAdmin/id&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; setQuestionById(HttpServletRequest request,
+                                              @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id) {
+
+<span class="nc" id="L118">        UserDTO user = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+        //UserAccount userAccount = (UserAccount) request.getSession().getAttribute(&quot;userAccount&quot;);
+<span class="nc bnc" id="L120" title="All 2 branches missed.">        if (user == null) {</span>
+<span class="nc" id="L121">            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+<span class="nc" id="L123">        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L124">        UserAccount userAccount = new UserAccount();</span>
+<span class="nc" id="L125">        userAccount.setGroupId(19);</span>
+<span class="nc" id="L126">        UserAccountExample userAccountExample = new UserAccountExample();</span>
+<span class="nc" id="L127">        userAccountExample.createCriteria().andUserIdEqualTo(id);</span>
+<span class="nc bnc" id="L128" title="All 2 branches missed.">        if(userAccountMapper.updateByExampleSelective(userAccount,userAccountExample)==1){</span>
+<span class="nc" id="L129">            map.put(&quot;code&quot;,200);</span>
+<span class="nc" id="L130">            map.put(&quot;message&quot;,&quot;恭喜您，设置成功！&quot;);</span>
+        }
+<span class="nc" id="L132">        return map;</span>
+
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

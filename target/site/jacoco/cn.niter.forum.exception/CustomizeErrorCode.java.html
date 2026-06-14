@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomizeErrorCode.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.exception</a> &gt; <span class="el_source">CustomizeErrorCode.java</span></div><h1>CustomizeErrorCode.java</h1><pre class="source lang-java linenums">package cn.niter.forum.exception;
+
+<span class="fc" id="L3">public enum CustomizeErrorCode implements ICustomizeErrorCode {</span>
+
+<span class="fc" id="L5">    QUESTION_NOT_FOUND(2001, &quot;问题已经找不到了，已被删除或压根就不存在？&quot;),</span>
+<span class="fc" id="L6">    TARGET_PARAM_NOT_FOUND(2002, &quot;未选中任何问题或评论&quot;),</span>
+<span class="fc" id="L7">    NO_LOGIN(2003, &quot;当前操作需要登录，请登录后重试&quot;),</span>
+<span class="fc" id="L8">    SYS_ERROR(2004, &quot;服务冒烟了，要不然你稍后再试试！！！&quot;),</span>
+<span class="fc" id="L9">    TYPE_PARAM_WRONG(2005, &quot;类型错误或不存在&quot;),</span>
+<span class="fc" id="L10">    COMMENT_NOT_FOUND(2006, &quot;回复的评论不存在了，要不要换个试试？&quot;),</span>
+<span class="fc" id="L11">    CONTENT_IS_EMPTY(2007, &quot;输入内容不能为空&quot;),</span>
+<span class="fc" id="L12">    READ_NOTIFICATION_FAIL(2008, &quot;兄弟你这是读别人的信息呢？&quot;),</span>
+<span class="fc" id="L13">    NOTIFICATION_NOT_FOUND(2009, &quot;消息莫非是不翼而飞了？&quot;),</span>
+<span class="fc" id="L14">    FILE_UPLOAD_FAIL(2010, &quot;图片上传失败&quot;),</span>
+<span class="fc" id="L15">    CAN_NOT_EDIT_QUESTION(2020, &quot;您无法编辑此问题&quot;),</span>
+<span class="fc" id="L16">    CAN_NOT_LIKE(2021, &quot;点赞/收藏异常&quot;),</span>
+<span class="fc" id="L17">    CAN_NOT_LIKE_AGAIN(2022, &quot;不要重复点赞哦&quot;),</span>
+<span class="fc" id="L18">    CAN_NOT_LIKE_QUESTION_AGAIN(2023, &quot;不要重复收藏哦，若需取消请移步帖子管理页&quot;),</span>
+<span class="fc" id="L19">    SEND_MAIL_FAILED(2030, &quot;验证码发送失败请重试!请确保您的邮箱正确！&quot;),</span>
+<span class="fc" id="L20">    SUBMIT_MAIL_FAILED(2031, &quot;邮箱绑定/更新失败,可能该号码已在其他账号上绑定，请重试！&quot;),</span>
+<span class="fc" id="L21">    SEND_PHONE_FAILED(2032, &quot;短信验证码发送失败，请重试或联系管理员！&quot;),</span>
+<span class="fc" id="L22">    PHONE_CODE_ERROR(2033, &quot;验证码错误或失效，请稍后再试！&quot;),</span>
+<span class="fc" id="L23">    SUBMIT_PHONE_FAILED(2034, &quot;手机号绑定/更新失败,可能该号码已在其他账号上绑定，请重试！&quot;),</span>
+<span class="fc" id="L24">    USER_IS_EMPTY(2040, &quot;该用户不存在或已被屏蔽！&quot;),</span>
+<span class="fc" id="L25">    LOGIN_FAILED(2041, &quot;可能原因：①用户名密码不匹配②账号长时间未修改密码进入了保护模式。建议通过重置密码来找回账号/解除保护！&quot;),</span>
+<span class="fc" id="L26">    NEWS_NOT_FOUND(2050, &quot;该条资讯已经找不到了，已被删除或压根就不存在？&quot;),</span>
+<span class="fc" id="L27">    VALIDATE_ERROR(2060,&quot;参数校验失败&quot;),</span>
+<span class="fc" id="L28">    TOKEN_ERROR(2061,&quot;令牌校验失败&quot;),</span>
+<span class="fc" id="L29">    No_AUTHORITY(2062,&quot;您无权进行此操作&quot;),</span>
+<span class="fc" id="L30">    UNKNOWN_EXCEPTION(2063,&quot;未知异常&quot;),</span>
+<span class="fc" id="L31">    TALK_NOT_FOUND(2071,&quot;没有找到目标说说，已被删除或压根就不存在？&quot;),</span>
+    ;
+
+    private Integer code;
+    private String message;
+
+    @Override
+    public String getMessage() {
+<span class="fc" id="L39">        return message;</span>
+    }
+
+    @Override
+    public Integer getCode() {
+<span class="fc" id="L44">        return code;</span>
+    }
+
+
+
+<span class="fc" id="L49">    CustomizeErrorCode(Integer code, String message) {</span>
+<span class="fc" id="L50">        this.message = message;</span>
+<span class="fc" id="L51">        this.code = code;</span>
+<span class="fc" id="L52">    }</span>
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ValidateController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">ValidateController.java</span></div><h1>ValidateController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.dto.ValidateDTO;
+import cn.niter.forum.provider.VaptchaProvider;
+import com.alibaba.fastjson.JSONObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+@Controller
+<span class="nc" id="L15">public class ValidateController {</span>
+
+    @Autowired
+    private IpLimitCache ipLimitCache;
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/validate&quot;, method = RequestMethod.POST)
+    public Object post(@RequestParam(name = &quot;token&quot;, required = false) String token,
+                       @RequestParam(name = &quot;scene&quot;, required = false) int scene,
+                       @RequestParam(name = &quot;ip&quot;, required = false) String ip) {
+       // System.out.println(&quot;3333&quot;+token);
+        /*ValidateDTO validateDTO = new ValidateDTO();
+        validateDTO.setId(&quot;5d807776fc650fd878051c24&quot;);
+        validateDTO.setSecretkey(&quot;0758d7dab2674d5c8e4e003cf16c4558&quot;);
+        validateDTO.setToken(token);*/
+<span class="nc" id="L30">        System.out.println(&quot;token:&quot;+token+&quot;scene:&quot;+scene+&quot;ip:&quot;+ip);</span>
+<span class="nc bnc" id="L31" title="All 2 branches missed.">        if(ipLimitCache.putInterval(ip, token)==0) {</span>
+<span class="nc" id="L32">            ipLimitCache.addIpScores(ip,10);</span>
+<span class="nc" id="L33">            ValidateDTO validateDTO = new ValidateDTO();</span>
+<span class="nc" id="L34">            validateDTO.setMsg(&quot;验证频繁，需至少间隔30S&quot;);</span>
+<span class="nc" id="L35">            validateDTO.setSocre(100);</span>
+<span class="nc" id="L36">            validateDTO.setSuccess(0);</span>
+<span class="nc" id="L37">            return validateDTO;</span>
+        }
+<span class="nc" id="L39">        String json = VaptchaProvider.getValidateResult(token,scene,ip);</span>
+
+<span class="nc" id="L41">        JSONObject obj = JSONObject.parseObject(json);</span>
+<span class="nc" id="L42">        Integer success = obj.getInteger(&quot;success&quot;);</span>
+<span class="nc" id="L43">        Integer score = obj.getInteger(&quot;score&quot;);</span>
+<span class="nc" id="L44">        String msg = obj.getString(&quot;msg&quot;);</span>
+<span class="nc" id="L45">        ValidateDTO validateDTO = new ValidateDTO();</span>
+<span class="nc" id="L46">        validateDTO.setMsg(msg);</span>
+<span class="nc" id="L47">        validateDTO.setSocre(score);</span>
+<span class="nc" id="L48">        validateDTO.setSuccess(success);</span>
+     //   System.out.println(&quot;result:&quot;+success+score+msg);
+        //return ResultDTO.okOf(&quot;验证成功！&quot;);
+<span class="nc" id="L51">        return validateDTO;</span>
+    }
+
+    @Deprecated
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/getIp&quot;, method = RequestMethod.GET)
+    public String getIp() {
+        // System.out.println(&quot;3333&quot;+token);
+        /*ValidateDTO validateDTO = new ValidateDTO();
+        validateDTO.setId(&quot;5d807776fc650fd878051c24&quot;);
+        validateDTO.setSecretkey(&quot;0758d7dab2674d5c8e4e003cf16c4558&quot;);
+        validateDTO.setToken(token);*/
+<span class="nc" id="L63">        String returnCitySN = VaptchaProvider.getIp();</span>
+<span class="nc" id="L64">        String json = returnCitySN.split(&quot;=&quot;)[1].split(&quot;;&quot;)[0];</span>
+<span class="nc" id="L65">        JSONObject obj = JSONObject.parseObject(json);</span>
+<span class="nc" id="L66">        String cip = obj.getString(&quot;cip&quot;);</span>
+<span class="nc" id="L67">        String cid = obj.getString(&quot;cid&quot;);</span>
+<span class="nc" id="L68">        String cname = obj.getString(&quot;cname&quot;);</span>
+
+       /* ValidateDTO validateDTO = new ValidateDTO();
+        validateDTO.setMsg(msg);
+        validateDTO.setSocre(score);
+        validateDTO.setSuccess(success);*/
+        //   System.out.println(&quot;result:&quot;+success+score+msg);
+        //return ResultDTO.okOf(&quot;验证成功！&quot;);
+<span class="nc" id="L76">        return cip;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

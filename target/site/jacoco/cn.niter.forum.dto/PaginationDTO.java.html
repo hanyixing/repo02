@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PaginationDTO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.dto</a> &gt; <span class="el_source">PaginationDTO.java</span></div><h1>PaginationDTO.java</h1><pre class="source lang-java linenums">package cn.niter.forum.dto;
+
+import lombok.Data;
+
+import java.util.ArrayList;
+import java.util.List;
+
+<span class="pc bnc" id="L8" title="All 62 branches missed.">@Data</span>
+public class PaginationDTO&lt;T&gt; {
+<span class="nc" id="L10">    private List&lt;T&gt; data;</span>
+<span class="nc" id="L11">    private boolean showPrevious;</span>
+<span class="nc" id="L12">    private boolean showFirstPage;</span>
+<span class="nc" id="L13">    private boolean showNext;</span>
+<span class="nc" id="L14">    private boolean showEndPage;</span>
+<span class="nc" id="L15">    private Integer page;</span>
+<span class="pc" id="L16">    private List&lt;Integer&gt; pages = new ArrayList&lt;&gt;();</span>
+<span class="nc" id="L17">    private Integer totalPage;</span>
+<span class="nc" id="L18">    private Integer totalCount;</span>
+    public void setPagination(Integer totalPage, Integer page) {
+<span class="nc" id="L20">        this.totalPage = totalPage;</span>
+<span class="nc" id="L21">        this.page = page;</span>
+
+<span class="nc bnc" id="L23" title="All 2 branches missed.">        if(totalPage!=0) pages.add(page);</span>
+<span class="nc bnc" id="L24" title="All 2 branches missed.">        for (int i = 1; i &lt;= 3; i++) {//显示前后各三页</span>
+<span class="nc bnc" id="L25" title="All 2 branches missed.">            if (page - i &gt; 0) {</span>
+<span class="nc" id="L26">                pages.add(0, page - i);//一直往前加</span>
+            }
+
+<span class="nc bnc" id="L29" title="All 2 branches missed.">            if (page + i &lt;= totalPage) {</span>
+<span class="nc" id="L30">                pages.add(page + i);//一直往后加</span>
+            }
+        }
+
+        // 是否展示上一页
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (page == 1) {</span>
+<span class="nc" id="L36">            showPrevious = false;</span>
+        } else {
+<span class="nc" id="L38">            showPrevious = true;</span>
+        }
+
+        // 是否展示下一页
+<span class="nc bnc" id="L42" title="All 4 branches missed.">        if (page == totalPage||totalPage==0) {</span>
+<span class="nc" id="L43">            showNext = false;</span>
+        } else {
+<span class="nc" id="L45">            showNext = true;</span>
+        }
+
+        // 是否展示第一页
+<span class="nc bnc" id="L49" title="All 4 branches missed.">        if (pages.contains(1)||totalPage==0) {</span>
+<span class="nc" id="L50">            showFirstPage = false;</span>
+        } else {
+<span class="nc" id="L52">            showFirstPage = true;</span>
+        }
+
+        // 是否展示最后一页
+<span class="nc bnc" id="L56" title="All 4 branches missed.">        if (pages.contains(totalPage)||totalPage==0) {</span>
+<span class="nc" id="L57">            showEndPage = false;</span>
+        } else {
+<span class="nc" id="L59">            showEndPage = true;</span>
+        }
+<span class="nc" id="L61">    }</span>
+
+
+
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

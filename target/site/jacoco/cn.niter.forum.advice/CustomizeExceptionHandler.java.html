@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CustomizeExceptionHandler.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.advice</a> &gt; <span class="el_source">CustomizeExceptionHandler.java</span></div><h1>CustomizeExceptionHandler.java</h1><pre class="source lang-java linenums">package cn.niter.forum.advice;
+
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import com.alibaba.fastjson.JSON;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindException;
+import org.springframework.validation.ObjectError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.ModelAndView;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.PrintWriter;
+
+<span class="nc" id="L22">@Slf4j</span>
+@ControllerAdvice
+<span class="nc" id="L24">public class CustomizeExceptionHandler {</span>
+
+    @ResponseBody
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResultDTO MethodArgumentNotValidExceptionHandler(MethodArgumentNotValidException e) {
+        // 从异常对象中拿到ObjectError对象
+<span class="nc" id="L30">        ObjectError objectError = e.getBindingResult().getAllErrors().get(0);</span>
+        // 可以使用 warn 日志级别来记录用户输入参数错误的情况，避免用户投诉时，无所适从。如非必要，请不要在此场景打出 error 级别，避免频繁报警。
+<span class="nc" id="L32">        log.warn(e.getMessage(), e);</span>
+        // 然后提取错误提示信息进行返回
+<span class="nc" id="L34">        return ResultDTO.errorOf(CustomizeErrorCode.VALIDATE_ERROR, objectError.getDefaultMessage());</span>
+    }
+
+    @ResponseBody
+    @ExceptionHandler({BindException.class})
+    public ResultDTO MethodArgumentNotValidExceptionHandler(BindException e) {
+        // 从异常对象中拿到ObjectError对象
+<span class="nc" id="L41">        ObjectError objectError = e.getBindingResult().getAllErrors().get(0);</span>
+        // 可以使用 warn 日志级别来记录用户输入参数错误的情况，避免用户投诉时，无所适从。如非必要，请不要在此场景打出 error 级别，避免频繁报警。
+<span class="nc" id="L43">        log.warn(e.getMessage(), e);</span>
+        // 然后提取错误提示信息进行返回
+<span class="nc" id="L45">        return ResultDTO.errorOf(CustomizeErrorCode.VALIDATE_ERROR, objectError.getDefaultMessage());</span>
+    }
+
+  /*  @ResponseBody
+    @ExceptionHandler(CustomizeException.class)
+    public ResultDTO APIExceptionHandler(CustomizeException e) {
+        log.error(e.getMessage(), e);
+        return ResultDTO.errorOf(e.getCode(), e.getMessage());
+    }*/
+
+
+    @ExceptionHandler(Exception.class)
+    ModelAndView handle(Throwable e, Model model, HttpServletRequest request, HttpServletResponse response) {
+<span class="nc" id="L58">        String contentType = request.getContentType();</span>
+<span class="nc bnc" id="L59" title="All 4 branches missed.">        if (&quot;application/json&quot;.equals(contentType)||request.getServletPath().contains(&quot;api&quot;)) {//访问接口异常时弹出异常信息，非跳转</span>
+            ResultDTO resultDTO;
+            // 返回 JSON
+<span class="nc bnc" id="L62" title="All 2 branches missed.">            if (e instanceof CustomizeException) {//已知自定义异常</span>
+<span class="nc" id="L63">                resultDTO = ResultDTO.errorOf((CustomizeException) e);</span>
+            } else {//未知异常
+<span class="nc" id="L65">                resultDTO = ResultDTO.errorOf(CustomizeErrorCode.SYS_ERROR);</span>
+            }
+            try {
+<span class="nc" id="L68">                response.setContentType(&quot;application/json&quot;);</span>
+                //response.setStatus(200);
+<span class="nc" id="L70">                response.setCharacterEncoding(&quot;utf-8&quot;);</span>
+<span class="nc" id="L71">                PrintWriter writer = response.getWriter();</span>
+<span class="nc" id="L72">                writer.write(JSON.toJSONString(resultDTO));</span>
+<span class="nc" id="L73">                writer.close();</span>
+<span class="nc" id="L74">            } catch (IOException ioe) {</span>
+<span class="nc" id="L75">            }</span>
+<span class="nc" id="L76">            return null;</span>
+        } else {
+            // 访问页面错误时页面跳转
+<span class="nc bnc" id="L79" title="All 2 branches missed.">            if (e instanceof CustomizeException) {</span>
+<span class="nc" id="L80">                model.addAttribute(&quot;message&quot;, e.getMessage());</span>
+<span class="nc" id="L81">                model.addAttribute(&quot;errorCode&quot;,&quot;错误:&quot;+((CustomizeException) e).getCode());</span>
+            } else {
+<span class="nc" id="L83">                model.addAttribute(&quot;message&quot;, CustomizeErrorCode.SYS_ERROR.getMessage());</span>
+            }
+<span class="nc" id="L85">            return new ModelAndView(&quot;error&quot;);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

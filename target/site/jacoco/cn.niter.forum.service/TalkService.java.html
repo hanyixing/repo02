@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TalkService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">TalkService.java</span></div><h1>TalkService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.enums.LikeTypeEnum;
+import cn.niter.forum.mapper.TalkExtMapper;
+import cn.niter.forum.mapper.TalkMapper;
+import cn.niter.forum.model.Talk;
+import cn.niter.forum.model.TalkExample;
+import cn.niter.forum.util.TimeUtils;
+import cn.niter.forum.vo.TalkVO;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/9/23 18:54
+ * @site niter.cn
+ */
+
+@Service
+<span class="nc" id="L30">public class TalkService {</span>
+    @Autowired
+    private TalkMapper talkMapper;
+
+    @Autowired
+    private LikeService likeService;
+
+    @Autowired
+    private TalkExtMapper talkExtMapper;
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private UserAccountService userAccountService;
+
+    @Autowired
+    private Environment env;
+
+    @Autowired
+    private TimeUtils timeUtils;
+
+    @Transactional
+    public int insert(TalkDTO talkDTO) {
+<span class="nc" id="L54">        Talk talk = new Talk();</span>
+<span class="nc" id="L55">        BeanUtils.copyProperties(talkDTO, talk);</span>
+<span class="nc" id="L56">        talk.setCreator(talkDTO.getUser().getId());</span>
+<span class="nc" id="L57">        return talkMapper.insertSelective(talk);</span>
+    }
+
+    @Transactional
+    public int deleteByPrimaryKey(Long id) {
+<span class="nc" id="L62">        return talkMapper.deleteByPrimaryKey(id);</span>
+    }
+
+    @Transactional
+    public Talk updateExt(Talk talk,TalkDTO talkDTO) {
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        if(talk==null){</span>
+<span class="nc" id="L68">            talk = new Talk();</span>
+<span class="nc" id="L69">            BeanUtils.copyProperties(talkDTO,talk);</span>
+        }
+<span class="nc" id="L71">        int i = talkExtMapper.updateByPrimaryKeySelective(talk);</span>
+<span class="nc bnc" id="L72" title="All 2 branches missed.">        if(i&gt;0) return talkMapper.selectByPrimaryKey(talk.getId());</span>
+<span class="nc" id="L73">        return null;</span>
+    }
+
+    @Transactional
+    public Talk update(Talk talk,TalkDTO talkDTO) {
+<span class="nc bnc" id="L78" title="All 2 branches missed.">        if(talk==null){</span>
+<span class="nc" id="L79">            talk = new Talk();</span>
+<span class="nc" id="L80">            BeanUtils.copyProperties(talkDTO,talk);</span>
+        }
+<span class="nc" id="L82">        int i = talkMapper.updateByPrimaryKeySelective(talk);</span>
+<span class="nc bnc" id="L83" title="All 2 branches missed.">        if(i&gt;0) return talkMapper.selectByPrimaryKey(talk.getId());</span>
+<span class="nc" id="L84">        return null;</span>
+    }
+
+
+    public PaginationDTO list(TalkQueryDTO talkQueryDTO,UserDTO view_user){
+        Integer totalPage;
+<span class="nc" id="L90">        Integer totalCount = talkExtMapper.count(talkQueryDTO);</span>
+<span class="nc" id="L91">        TalkExample talkExample = new TalkExample();</span>
+<span class="nc" id="L92">        TalkExample.Criteria criteria = talkExample.createCriteria();</span>
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if(talkQueryDTO.getCreator()!=null)</span>
+<span class="nc" id="L94">            criteria.andCreatorEqualTo(talkQueryDTO.getCreator());</span>
+<span class="nc bnc" id="L95" title="All 4 branches missed.">        if(talkQueryDTO.getId()!=null&amp;&amp;(talkQueryDTO.getId().longValue()!=0L))</span>
+<span class="nc" id="L96">            criteria.andIdEqualTo(talkQueryDTO.getId());</span>
+<span class="nc bnc" id="L97" title="All 2 branches missed.">        if(talkQueryDTO.getType()!=null)</span>
+<span class="nc" id="L98">            criteria.andTypeEqualTo(talkQueryDTO.getType());</span>
+
+<span class="nc bnc" id="L100" title="All 2 branches missed.">        if (totalCount % talkQueryDTO.getSize() == 0) {</span>
+<span class="nc" id="L101">            totalPage = totalCount / talkQueryDTO.getSize();</span>
+        } else {
+<span class="nc" id="L103">            totalPage = totalCount / talkQueryDTO.getSize() + 1;</span>
+        }
+
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (talkQueryDTO.getPage() &gt; totalPage) {</span>
+<span class="nc" id="L107">            talkQueryDTO.setPage(totalPage);</span>
+        }
+
+<span class="nc bnc" id="L110" title="All 2 branches missed.">        Integer offset = talkQueryDTO.getPage() &lt; 1 ? 0 : talkQueryDTO.getSize() * (talkQueryDTO.getPage() - 1);</span>
+<span class="nc" id="L111">        talkQueryDTO.setOffset(offset);</span>
+
+<span class="nc" id="L113">        talkExample.setOrderByClause(talkQueryDTO.getSort()+&quot; &quot;+talkQueryDTO.getOrder());</span>
+<span class="nc" id="L114">        List&lt;Talk&gt; talks = talkMapper.selectByExampleWithRowbounds(talkExample,new RowBounds(talkQueryDTO.getSize()*(talkQueryDTO.getPage()-1), talkQueryDTO.getSize()));</span>
+<span class="nc" id="L115">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L116">        paginationDTO.setTotalCount(totalCount);</span>
+<span class="nc bnc" id="L117" title="All 2 branches missed.">        if (talks.size() == 0) {</span>
+<span class="nc" id="L118">            paginationDTO.setPage(0);</span>
+<span class="nc" id="L119">            paginationDTO.setTotalPage(0);</span>
+<span class="nc" id="L120">            paginationDTO.setData(new ArrayList&lt;&gt;());</span>
+<span class="nc" id="L121">            return paginationDTO;</span>
+        }
+
+<span class="nc" id="L124">        List&lt;TalkVO&gt; talkVOs = new ArrayList&lt;&gt;();</span>
+        TalkVO talkVO;
+<span class="nc bnc" id="L126" title="All 2 branches missed.">        for (Talk talk : talks) {</span>
+<span class="nc" id="L127">            talkVO = new TalkVO();</span>
+<span class="nc" id="L128">            BeanUtils.copyProperties(talk, talkVO);</span>
+<span class="nc" id="L129">            UserDTO userDTO = userService.getUserDTO(talk.getCreator());</span>
+<span class="nc" id="L130">            talkVO.setUser(userDTO);</span>
+<span class="nc" id="L131">            talkVO=convert(talkVO,view_user);</span>
+           // talkVO.setGmtLatestCommentStr(timeUtils.getTime(talkVO.getGmtLatestComment(),null));
+            //talkVO.setUserGroupStr(env.getProperty(&quot;user.group.r&quot;+talkVO.getUser().getGroupId()));
+<span class="nc bnc" id="L134" title="All 2 branches missed.">            if(StringUtils.isNotBlank(talkVO.getImages())){</span>
+<span class="nc" id="L135">                talkVO.setImageUrls(talkVO.getImages().split(&quot;,&quot;));</span>
+            }
+<span class="nc" id="L137">            talkVOs.add(talkVO);</span>
+<span class="nc" id="L138">        }</span>
+<span class="nc" id="L139">        paginationDTO.setData(talkVOs);</span>
+<span class="nc" id="L140">        paginationDTO.setPagination(totalPage,talkQueryDTO.getPage());</span>
+<span class="nc" id="L141">        return paginationDTO;</span>
+
+    }
+
+
+    public TalkVO convert(TalkVO talkVO, UserDTO view_user){
+<span class="nc" id="L147">        talkVO.setGmtLatestCommentStr(timeUtils.getTime(talkVO.getGmtLatestComment(),null));</span>
+<span class="nc" id="L148">        talkVO.setGmtModifiedStr(timeUtils.getTime(talkVO.getGmtModified(),null));</span>
+<span class="nc" id="L149">        talkVO.setUserGroupStr(env.getProperty(&quot;user.group.r&quot;+talkVO.getUser().getGroupId()));</span>
+<span class="nc bnc" id="L150" title="All 2 branches missed.">        talkVO.setEdited(talkVO.getGmtCreate().longValue()!=talkVO.getGmtModified().longValue());</span>
+<span class="nc bnc" id="L151" title="All 2 branches missed.">        if((talkVO.getStatus()&amp;1)==1) talkVO.setEssence(true);</span>
+<span class="nc bnc" id="L152" title="All 2 branches missed.">        if((talkVO.getStatus()&amp;2)==2) talkVO.setSticky(true);</span>
+<span class="nc bnc" id="L153" title="All 2 branches missed.">        if(view_user!=null){</span>
+<span class="nc" id="L154">            LikeQueryDTO likeQueryDTO = new LikeQueryDTO();</span>
+<span class="nc" id="L155">            likeQueryDTO.setTargetId(talkVO.getId());</span>
+<span class="nc" id="L156">            likeQueryDTO.setType(LikeTypeEnum.TALK.getType());</span>
+<span class="nc" id="L157">            likeQueryDTO.setLiker(view_user.getId());</span>
+<span class="nc" id="L158">            likeQueryDTO.convert();</span>
+<span class="nc" id="L159">            PaginationDTO paginationDTO = likeService.list(likeQueryDTO);</span>
+<span class="nc bnc" id="L160" title="All 2 branches missed.">            if(paginationDTO.getTotalCount()==1)</span>
+<span class="nc" id="L161">                talkVO.setFavorite(true);</span>
+<span class="nc bnc" id="L162" title="All 2 branches missed.">            if(userAccountService.isAdminByUserId(view_user.getId())){</span>
+<span class="nc" id="L163">                talkVO.setCanClassify(true);</span>
+<span class="nc" id="L164">                talkVO.setCanDelete(true);</span>
+<span class="nc" id="L165">                talkVO.setCanEssence(true);</span>
+<span class="nc" id="L166">                talkVO.setCanSticky(true);</span>
+<span class="nc" id="L167">                talkVO.setCanEdit(true);</span>
+<span class="nc" id="L168">                talkVO.setCanPromote(true);</span>
+<span class="nc bnc" id="L169" title="All 2 branches missed.">            }else if(view_user.getId().longValue()==talkVO.getUser().getId().longValue()){</span>
+<span class="nc" id="L170">                talkVO.setCanEdit(true);</span>
+<span class="nc" id="L171">                talkVO.setCanClassify(true);</span>
+<span class="nc" id="L172">                talkVO.setCanDelete(true);</span>
+            }
+        }
+
+<span class="nc" id="L176">        return talkVO;</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

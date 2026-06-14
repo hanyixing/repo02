@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cn.niter.forum.service.LikeServiceTest
+-------------------------------------------------------------------------------
+Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.229 s - in cn.niter.forum.service.LikeServiceTest

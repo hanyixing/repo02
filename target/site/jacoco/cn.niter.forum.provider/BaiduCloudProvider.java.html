@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BaiduCloudProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">BaiduCloudProvider.java</span></div><h1>BaiduCloudProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+import cn.niter.forum.dto.ResultDTO;
+import com.baidu.aip.contentcensor.AipContentCensor;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+<span class="nc" id="L11">public class BaiduCloudProvider {</span>
+    @Value(&quot;${baiducloud.censor.appid}&quot;)
+    private  String APP_ID;
+    @Value(&quot;${baiducloud.censor.apikey}&quot;)
+    private  String API_KEY;
+    @Value(&quot;${baiducloud.censor.secretkey}&quot;)
+    private  String SECRET_KEY ;
+    @Value(&quot;${baiducloud.censor.enable}&quot;)
+    private int censorEnable;
+
+
+    public  ResultDTO getTextCensorReult(String text) {
+
+<span class="nc bnc" id="L24" title="All 2 branches missed.">        if(censorEnable==0) return ResultDTO.resultOf(1,&quot;未开启内容审核，自动通过&quot;);</span>
+        // 初始化一个AipImageCensor
+<span class="nc" id="L26">        AipContentCensor client = new AipContentCensor(APP_ID, API_KEY, SECRET_KEY);</span>
+<span class="nc" id="L27">        JSONObject response = client.textCensorUserDefined(text);</span>
+
+<span class="nc bnc" id="L29" title="All 2 branches missed.">        if(response.has(&quot;error_code&quot;)){ //有错误</span>
+<span class="nc" id="L30">            return ResultDTO.resultOf(0,response.getString(&quot;error_msg&quot;));</span>
+        }
+        else {//无错误
+
+<span class="nc" id="L34">            int conclusionType = response.getInt(&quot;conclusionType&quot;);</span>
+<span class="nc" id="L35">            String conclusion = response.getString(&quot;conclusion&quot;);</span>
+<span class="nc bnc" id="L36" title="All 2 branches missed.">            if(conclusionType==1) //合规通过</span>
+<span class="nc" id="L37">                return ResultDTO.resultOf(conclusionType,conclusion);</span>
+<span class="nc" id="L38">            JSONArray data = response.getJSONArray(&quot;data&quot;);</span>
+<span class="nc" id="L39">            String msg =null;</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">            for(int i=0; i&lt;data.length(); i++) {</span>
+<span class="nc" id="L41">                JSONObject thisData = data.getJSONObject(i);</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">                if(msg==null) msg = thisData.getString(&quot;msg&quot;).replace(&quot;百度&quot;,&quot;&quot;);</span>
+<span class="nc" id="L43">                else msg = msg+&quot;以及&quot;+thisData.getString(&quot;msg&quot;).replace(&quot;百度&quot;,&quot;&quot;);</span>
+            }
+
+            //System.out.println(msg);
+<span class="nc" id="L47">            return ResultDTO.resultOf(conclusionType,msg);</span>
+        }
+
+
+        //System.out.println(response.toString());
+
+
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

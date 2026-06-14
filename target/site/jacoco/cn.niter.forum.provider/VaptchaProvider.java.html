@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VaptchaProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">VaptchaProvider.java</span></div><h1>VaptchaProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+
+import okhttp3.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
+<span class="nc" id="L9">public class VaptchaProvider {</span>
+
+    private static String vid ;
+    @Value(&quot;${vaptcha.vid}&quot;)
+    public  void setVid(String vid) {
+<span class="nc" id="L14">        this.vid= vid;</span>
+<span class="nc" id="L15">    }</span>
+
+    private static String key ;
+    @Value(&quot;${vaptcha.key}&quot;)
+    public  void setKey(String key) {
+<span class="nc" id="L20">        this.key= key;</span>
+<span class="nc" id="L21">    }</span>
+
+
+
+    public static String getValidateResult(String token,int scene,String ip){
+<span class="nc" id="L26">        MediaType mediaType = MediaType.get(&quot;application/x-www-form-urlencoded; charset=utf-8&quot;);</span>
+<span class="nc" id="L27">        OkHttpClient client = new OkHttpClient();</span>
+       // System.out.println(&quot;vid:&quot;+vid);
+<span class="nc" id="L29">        String s = &quot;id=&quot;+vid+&quot;&amp;secretkey=&quot;+key+&quot;&amp;token=&quot;+token+&quot;&amp;scene=&quot;+scene+&quot;&amp;ip=&quot;+ip;</span>
+       // RequestBody body = RequestBody.create(mediaType, JSON.toJSONString(validateDTO));
+<span class="nc" id="L31">        RequestBody body = RequestBody.create(mediaType, s);</span>
+        //System.out.println(&quot;body:&quot;+body.toString());
+<span class="nc" id="L33">        Request request = new Request.Builder()</span>
+<span class="nc" id="L34">                .url(&quot;http://0.vaptcha.com/verify&quot;)</span>
+<span class="nc" id="L35">                .post(body)</span>
+<span class="nc" id="L36">                .build();</span>
+<span class="nc" id="L37">        try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc" id="L38">            String string = response.body().string();</span>
+<span class="nc" id="L39">            System.out.println(string);</span>
+           // String token = string.split(&quot;&amp;&quot;)[0].split(&quot;=&quot;)[1];
+<span class="nc" id="L41">            return string;</span>
+<span class="nc" id="L42">        } catch (Exception e) {</span>
+<span class="nc" id="L43">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L45">        return null;</span>
+
+    }
+
+    public static String getIp(){
+<span class="nc" id="L50">        MediaType mediaType = MediaType.get(&quot;application/x-www-form-urlencoded; charset=utf-8&quot;);</span>
+<span class="nc" id="L51">        OkHttpClient client = new OkHttpClient();</span>
+<span class="nc" id="L52">        String s = &quot;ie=utf-8&quot;;</span>
+        // RequestBody body = RequestBody.create(mediaType, JSON.toJSONString(validateDTO));
+<span class="nc" id="L54">        RequestBody body = RequestBody.create(mediaType, s);</span>
+        //System.out.println(&quot;body:&quot;+body.toString());
+<span class="nc" id="L56">        Request request = new Request.Builder()</span>
+<span class="nc" id="L57">                .url(&quot;http://pv.sohu.com/cityjson&quot;)</span>
+<span class="nc" id="L58">                .post(body)</span>
+<span class="nc" id="L59">                .build();</span>
+<span class="nc" id="L60">        try (Response response = client.newCall(request).execute()) {</span>
+<span class="nc" id="L61">            String string = response.body().string();</span>
+            // System.out.println(string);
+            // String token = string.split(&quot;&amp;&quot;)[0].split(&quot;=&quot;)[1];
+<span class="nc" id="L64">            return string;</span>
+<span class="nc" id="L65">        } catch (Exception e) {</span>
+<span class="nc" id="L66">            e.printStackTrace();</span>
+        }
+<span class="nc" id="L68">        return null;</span>
+
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

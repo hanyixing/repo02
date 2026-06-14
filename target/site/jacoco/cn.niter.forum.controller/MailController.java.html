@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MailController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">MailController.java</span></div><h1>MailController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.cache.TemporaryCache;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.CookieUtils;
+import cn.niter.forum.util.JavaMailUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletResponse;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 16:17
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L30">public class MailController {</span>
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private IpLimitCache ipLimitCache;
+    @Autowired
+    private TemporaryCache temporaryCache;
+
+    @Value(&quot;${site.main.title}&quot;)
+    private String siteTitle;
+    @Value(&quot;${site.main.domain}&quot;)
+    private String domain;
+    @Autowired
+    private CookieUtils cookieUtils;
+
+   /* @GetMapping(&quot;/profile/regmail&quot;)
+    public String hello(HttpServletRequest request) {
+        UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);
+        if (user == null) {
+            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);
+        }
+
+        return &quot;user/regmail&quot;;
+    }*/
+
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/mail/getMailCode&quot;, method = RequestMethod.POST)
+    public Object getMailCode(@RequestParam(name = &quot;username&quot;, required = false) String username,
+                              @RequestParam(&quot;mail&quot;) String mail,
+                              @RequestParam(&quot;ip&quot;) String ip,
+                              @RequestParam(&quot;token&quot;) String token) {
+<span class="nc bnc" id="L63" title="All 4 branches missed.">        if ((!token.equals(ipLimitCache.getInterval(ip))) || (ipLimitCache.showIpScores(ip) &gt;= 100)) {</span>
+<span class="nc" id="L64">            ipLimitCache.addIpScores(ip, 10);</span>
+<span class="nc" id="L65">            return ResultDTO.errorOf(CustomizeErrorCode.SEND_MAIL_FAILED);</span>
+        }
+
+        // TODO 自动生成的方法存根
+        try {
+<span class="nc bnc" id="L70" title="All 2 branches missed.">            if (username == null) username = siteTitle;</span>
+<span class="nc" id="L71">            JavaMailUtils.setUserName(username);</span>
+<span class="nc" id="L72">            JavaMailUtils.setReceiveMailAccount(mail);</span>
+<span class="nc" id="L73">            JavaMailUtils.send();</span>
+<span class="nc" id="L74">            System.out.println(&quot;mail:&quot;+mail);</span>
+<span class="nc" id="L75">            System.out.println(&quot;JavaMailUtils.code:&quot;+JavaMailUtils.code);</span>
+<span class="nc" id="L76">            temporaryCache.putMailCode(mail, JavaMailUtils.code);</span>
+<span class="nc" id="L77">            return ResultDTO.okOf(&quot;邮箱验证码已发送成功！&quot;);</span>
+<span class="nc" id="L78">        } catch (Exception e) {</span>
+            // TODO 自动生成的 catch 块
+<span class="nc" id="L80">            e.printStackTrace();</span>
+<span class="nc" id="L81">            System.out.println(e.getMessage());</span>
+<span class="nc" id="L82">            return ResultDTO.errorOf(CustomizeErrorCode.SEND_MAIL_FAILED);</span>
+        }
+
+
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/mail/submitMail&quot;, method = RequestMethod.POST)
+    public Object submitMail(@RequestParam(&quot;id&quot;) String id,
+                             @RequestParam(&quot;mail&quot;) String mail,
+                             @RequestParam(&quot;code&quot;) String code) {
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (!code.equals(temporaryCache.getMailCode(mail)))</span>
+<span class="nc" id="L94">            return ResultDTO.errorOf(&quot;验证码不匹配，可能已经超过5分钟，请重试&quot;);        // TODO 自动生成的方法存根</span>
+<span class="nc" id="L95">        return userService.updateUserMailById(id, mail);</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/mail/registerOrLoginWithMail&quot;, method = RequestMethod.POST)
+    public Object registerOrLoginWithMail(
+            @RequestParam(&quot;mail&quot;) String mail,
+            @RequestParam(&quot;code&quot;) String code,
+            @RequestParam(name = &quot;password&quot;, required = false) String password,
+            HttpServletResponse response) {
+
+<span class="nc bnc" id="L106" title="All 2 branches missed.">        if (!code.equals(temporaryCache.getMailCode(mail)))</span>
+<span class="nc" id="L107">            return ResultDTO.errorOf(&quot;验证码不匹配，可能已经超过5分钟，请重试&quot;);</span>
+<span class="nc" id="L108">        ResultDTO resultDTO = (ResultDTO)userService.registerOrLoginWithMail(mail,password);</span>
+<span class="nc bnc" id="L109" title="All 2 branches missed.">        if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L110">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,resultDTO.getMessage(),86400*3);</span>
+<span class="nc" id="L111">            response.addCookie(cookie);</span>
+        }
+        // TODO 自动生成的方法存根
+<span class="nc" id="L114">        return resultDTO;</span>
+    }
+
+    @RequestMapping(value = &quot;/registerorLoginWithMailisOk&quot;, method = RequestMethod.GET)
+    public String returnToken(Model model,
+                              @RequestParam(name = &quot;token&quot;) String token,
+                              HttpServletResponse response) {
+        //  System.out.println(&quot;mail:&quot;+mail);
+        // TODO 自动生成的方法存根
+<span class="nc" id="L123">        model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);</span>
+<span class="nc" id="L124">        model.addAttribute(&quot;rsMessage&quot;, &quot;您已成功注册/登陆本站！&quot;);</span>
+<span class="nc" id="L125">        Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,token,86400*3);</span>
+<span class="nc" id="L126">        response.addCookie(cookie);</span>
+<span class="nc" id="L127">        return &quot;result&quot;;</span>
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

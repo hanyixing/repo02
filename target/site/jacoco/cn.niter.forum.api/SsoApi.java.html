@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>SsoApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.api</a> &gt; <span class="el_source">SsoApi.java</span></div><h1>SsoApi.java</h1><pre class="source lang-java linenums">package cn.niter.forum.api;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.cache.TemporaryCache;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.provider.JiGuangProvider;
+import cn.niter.forum.provider.QCloudProvider;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.CookieUtils;
+import com.alibaba.fastjson.JSONObject;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import springfox.documentation.annotations.ApiIgnore;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/5/31 21:06
+ * @site niter.cn
+ */
+@Controller
+@RequestMapping(&quot;/api/sso&quot;)
+@ApiIgnore
+<span class="nc" id="L37">public class SsoApi {</span>
+    @Autowired
+    private IpLimitCache ipLimitCache;
+    @Autowired
+    private CookieUtils cookieUtils;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private TemporaryCache temporaryCache;
+    @Autowired
+    private QCloudProvider qCloudProvider;
+
+
+    @Value(&quot;${sms.enable}&quot;)
+    private Integer smsEnable;
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/login&quot;, method = RequestMethod.POST)
+    public Object login(HttpServletRequest request,
+                        @RequestParam(&quot;name&quot;) String name,
+                        @RequestParam(&quot;password&quot;) String password,
+                        @RequestParam(&quot;type&quot;) Integer type,
+                        HttpServletResponse response) {
+        //1为手机号，2为邮箱号
+<span class="nc" id="L60">        ResultDTO resultDTO = (ResultDTO)userService.login(type,name,password);</span>
+<span class="nc bnc" id="L61" title="All 2 branches missed.">        if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L62">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,&quot;&quot;+resultDTO.getData(),86400*3);</span>
+<span class="nc" id="L63">            response.addCookie(cookie);</span>
+        }
+<span class="nc" id="L65">        return resultDTO;</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/register&quot;, method = RequestMethod.POST)
+    public Object register(HttpServletRequest request,
+                        @RequestParam(&quot;name&quot;) String name,
+                        @RequestParam(&quot;password&quot;) String password,
+                        @RequestParam(&quot;type&quot;) Integer type,
+                        HttpServletResponse response) {
+        //1为手机号，2为邮箱号
+<span class="nc" id="L76">        ResultDTO resultDTO = (ResultDTO)userService.register(type,name,password);</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">        if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L78">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,&quot;&quot;+resultDTO.getData(),86400*3);</span>
+<span class="nc" id="L79">            response.addCookie(cookie);</span>
+        }
+<span class="nc" id="L81">        return resultDTO;</span>
+    }
+
+    @UserLoginToken
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/mail/submitMail&quot;, method = RequestMethod.POST)
+    public Object submitMail(@RequestParam(&quot;id&quot;) String id,
+                             @RequestParam(&quot;mail&quot;) String mail,
+                             @RequestParam(&quot;code&quot;) String code) {
+<span class="nc" id="L90">        System.out.println(&quot;mail code&quot;+mail+code);</span>
+<span class="nc bnc" id="L91" title="All 2 branches missed.">        if (!code.equals(temporaryCache.getMailCode(mail)))</span>
+<span class="nc" id="L92">            return ResultDTO.errorOf(&quot;验证码不匹配，可能已经超过5分钟，请重试&quot;);        // TODO 自动生成的方法存根</span>
+<span class="nc" id="L93">        return userService.updateUserMailById(id, mail);</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/mail/registerOrLoginWithMail&quot;, method = RequestMethod.POST)
+    public Object registerOrLoginWithMail(
+            @RequestParam(&quot;mail&quot;) String mail,
+            @RequestParam(&quot;code&quot;) String code,
+            @RequestParam(name = &quot;password&quot;, required = false) String password,
+            HttpServletResponse response) {
+<span class="nc bnc" id="L103" title="All 2 branches missed.">        if (!code.equals(temporaryCache.getMailCode(mail)))</span>
+<span class="nc" id="L104">            return ResultDTO.errorOf(&quot;验证码不匹配，可能已经超过5分钟，请重试&quot;);</span>
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        if(&quot;null&quot;.equals(password)) password=null;</span>
+<span class="nc" id="L106">        ResultDTO resultDTO = (ResultDTO)userService.registerOrLoginWithMail(mail,password);</span>
+<span class="nc bnc" id="L107" title="All 2 branches missed.">        if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L108">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,resultDTO.getMessage(),86400*3);</span>
+<span class="nc" id="L109">            response.addCookie(cookie);</span>
+        }
+        // TODO 自动生成的方法存根
+<span class="nc" id="L112">        return resultDTO;</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/phone/getPhoneCode&quot;, method = RequestMethod.POST)
+    public Object getPhoneCode(@RequestParam(&quot;phone&quot;) String phone,
+                               @RequestParam(&quot;ip&quot;) String ip,
+                               @RequestParam(&quot;token&quot;) String token){
+
+<span class="nc bnc" id="L121" title="All 4 branches missed.">        if((!token.equals(ipLimitCache.getInterval(ip)))||ipLimitCache.showIpScores(ip)&gt;=100){</span>
+<span class="nc" id="L122">            ipLimitCache.addIpScores(ip,20);</span>
+<span class="nc" id="L123">            return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+        }
+<span class="nc" id="L125">        ipLimitCache.addIpScores(ip,10);</span>
+        // TODO 自动生成的方法存根
+        try {
+<span class="nc" id="L128">            String jsonString = null ;</span>
+<span class="nc bnc" id="L129" title="All 2 branches missed.">            if(smsEnable==1){//极光短信返回结果</span>
+<span class="nc" id="L130">                jsonString = JiGuangProvider.testSendSMSCode(phone);</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">            }else if(smsEnable==2){//腾讯短信返回结果</span>
+<span class="nc" id="L132">                jsonString = qCloudProvider.sendSms(&quot;用户&quot;,phone);</span>
+            }
+<span class="nc bnc" id="L134" title="All 2 branches missed.">            if(StringUtils.isBlank(jsonString))</span>
+<span class="nc" id="L135">                return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+<span class="nc" id="L136">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+<span class="nc bnc" id="L137" title="All 2 branches missed.">            String msg_id = obj.getString(smsEnable==1?&quot;msg_id&quot;:&quot;SerialNo&quot;);</span>
+<span class="nc bnc" id="L138" title="All 2 branches missed.">            if(StringUtils.isNotBlank(msg_id))</span>
+<span class="nc" id="L139">                return ResultDTO.okOf(msg_id);</span>
+<span class="nc" id="L140">            String error = obj.getString(&quot;error&quot;);</span>
+<span class="nc" id="L141">            String Code = obj.getString(&quot;Code&quot;);</span>
+<span class="nc bnc" id="L142" title="All 4 branches missed.">            if(StringUtils.isNotBlank(error)||!&quot;Ok&quot;.equals(Code)){</span>
+<span class="nc bnc" id="L143" title="All 2 branches missed.">                return ResultDTO.errorOf(obj.getString(smsEnable==1?&quot;message&quot;:&quot;Message&quot;));</span>
+            }
+<span class="nc" id="L145">        } catch (Exception e) {</span>
+            // TODO 自动生成的 catch 块
+<span class="nc" id="L147">            e.printStackTrace();</span>
+<span class="nc" id="L148">            System.out.println(e.getMessage());</span>
+
+<span class="nc" id="L150">        }</span>
+<span class="nc" id="L151">        return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/phone/ValidCode&quot;, method = RequestMethod.POST)
+    public Object validCode(@RequestParam(&quot;msg_id&quot;) String msg_id,
+                            @RequestParam(&quot;code&quot;) String code,
+                            @RequestParam(&quot;phone&quot;) String phone,
+                            @RequestParam(&quot;state&quot;) String state,
+                            @RequestParam(name = &quot;password&quot;, required = false) String password,
+                            HttpServletRequest request,
+                            HttpServletResponse response){
+        //  System.out.println(&quot;mail:&quot;+mail);
+        // TODO 自动生成的方法存根
+        try {
+<span class="nc" id="L166">            Boolean is_valid=false;</span>
+            JSONObject jiGuangObj;
+<span class="nc bnc" id="L168" title="All 2 branches missed.">            if(smsEnable==1){//开启极光短信</span>
+<span class="nc" id="L169">                String jsonString = JiGuangProvider.testSendValidSMSCode(msg_id,code);</span>
+<span class="nc bnc" id="L170" title="All 2 branches missed.">                if(StringUtils.isBlank(jsonString))</span>
+<span class="nc" id="L171">                    return ResultDTO.errorOf(CustomizeErrorCode.PHONE_CODE_ERROR);</span>
+<span class="nc" id="L172">                jiGuangObj = JSONObject.parseObject(jsonString);</span>
+<span class="nc" id="L173">                is_valid = jiGuangObj.getBoolean(&quot;is_valid&quot;);</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">            }else if(smsEnable==2){//开启腾讯短信</span>
+<span class="nc" id="L175">                is_valid = (&quot;+86&quot;+phone+code).equals(temporaryCache.getPhoneCode(msg_id));</span>
+            }
+<span class="nc bnc" id="L177" title="All 2 branches missed.">            if(is_valid){</span>
+<span class="nc bnc" id="L178" title="All 2 branches missed.">                if(&quot;1&quot;.equals(state)){//绑定</span>
+<span class="nc" id="L179">                    UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L180">                    Long id = user.getId();</span>
+<span class="nc" id="L181">                    return userService.updateUserPhoneById(id,phone);</span>
+                }
+<span class="nc bnc" id="L183" title="All 2 branches missed.">                if(&quot;2&quot;.equals(state)){//注册、登录（不需要密码）、重置</span>
+                    /*ResultDTO resultDTO;
+                    if(&quot;null&quot;.equals(password)){ //登录
+                        resultDTO = new ResultDTO();
+                        resultDTO.setCode(200);
+                        resultDTO.setMessage(&quot;登录成功&quot;);
+                    }else{ // 注册、重置
+                        resultDTO = (ResultDTO)userService.registerOrLoginWithPhone(phone,password);
+                    }
+                    */
+<span class="nc" id="L193">                    ResultDTO resultDTO = (ResultDTO)userService.registerOrLoginWithPhone(phone,password);</span>
+<span class="nc bnc" id="L194" title="All 2 branches missed.">                    if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L195">                        Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,resultDTO.getMessage(),86400*3);</span>
+<span class="nc" id="L196">                        response.addCookie(cookie);</span>
+                    }
+<span class="nc" id="L198">                    return resultDTO;</span>
+                }
+
+            }
+            else{
+<span class="nc" id="L203">                return ResultDTO.errorOf(&quot;验证码不匹配&quot;);</span>
+            }
+<span class="nc" id="L205">        } catch (Exception e) {</span>
+            // TODO 自动生成的 catch 块
+<span class="nc" id="L207">            e.printStackTrace();</span>
+<span class="nc" id="L208">            System.out.println(e.getMessage());</span>
+
+<span class="nc" id="L210">        }</span>
+<span class="nc" id="L211">        return ResultDTO.errorOf(CustomizeErrorCode.PHONE_CODE_ERROR);</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

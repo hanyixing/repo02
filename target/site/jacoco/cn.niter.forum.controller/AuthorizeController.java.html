@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AuthorizeController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">AuthorizeController.java</span></div><h1>AuthorizeController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.model.User;
+import cn.niter.forum.model.UserExample;
+import cn.niter.forum.model.UserInfo;
+import cn.niter.forum.provider.BaiduProvider;
+import cn.niter.forum.provider.GithubProvider;
+import cn.niter.forum.provider.QqProvider;
+import cn.niter.forum.provider.WeiboProvider;
+import cn.niter.forum.service.UserAccountService;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.CookieUtils;
+import cn.niter.forum.util.TokenUtils;
+import com.alibaba.fastjson.JSONObject;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+
+<span class="nc" id="L40">@Slf4j</span>
+@Controller
+<span class="nc" id="L42">public class AuthorizeController {</span>
+    @Autowired
+    private GithubProvider githubProvider;
+
+    @Autowired
+    private BaiduProvider baiduProvider;
+
+    @Autowired
+    private WeiboProvider weiboProvider;
+
+    @Autowired
+    private QqProvider qqProvider;
+
+    @Value(&quot;${github.client.id}&quot;)
+    private String clientId;
+
+    @Value(&quot;${github.client.secret}&quot;)
+    private String clientSecret;
+
+    @Value(&quot;${github.redirect.uri}&quot;)
+    private String redirectUri;
+
+    @Value(&quot;${baidu.client.id}&quot;)
+    private String baiduClientId;
+
+    @Value(&quot;${baidu.client.secret}&quot;)
+    private String baiduClientSecret;
+
+    @Value(&quot;${baidu.redirect.uri}&quot;)
+    private String baiduRedirectUri;
+
+    @Value(&quot;${weibo.client.id}&quot;)
+    private String weiboClientId;
+
+    @Value(&quot;${weibo.client.secret}&quot;)
+    private String weiboClientSecret;
+
+    @Value(&quot;${weibo.redirect.uri}&quot;)
+    private String weiboRedirectUri;
+
+    @Value(&quot;${qq.client.id}&quot;)
+    private String qqClientId;
+
+    @Value(&quot;${qq.client.secret}&quot;)
+    private String qqClientSecret;
+
+    @Value(&quot;${qq.redirect.uri}&quot;)
+    private String qqRedirectUri;
+    @Value(&quot;${qq.api.unionId}&quot;)
+    private int getQqUnionId;
+    @Value(&quot;${site.main.domain}&quot;)
+    private String domain;
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserAccountService userAccountService;
+    @Autowired
+    private TokenUtils tokenUtils;
+
+    @Autowired
+    private CookieUtils cookieUtils;
+
+    @GetMapping(&quot;/callback&quot;)
+    public String callback(@RequestParam(name = &quot;code&quot;) String code,
+                           @RequestParam(name = &quot;state&quot;) String state,
+                           HttpServletResponse response) {
+<span class="nc" id="L109">        AccessTokenDTO accessTokenDTO = new AccessTokenDTO();</span>
+
+<span class="nc" id="L111">        accessTokenDTO.setClient_id(clientId);</span>
+<span class="nc" id="L112">        accessTokenDTO.setClient_secret(clientSecret);</span>
+<span class="nc" id="L113">        accessTokenDTO.setCode(code);</span>
+<span class="nc" id="L114">        accessTokenDTO.setRedirect_uri(redirectUri);</span>
+<span class="nc" id="L115">        accessTokenDTO.setState(state);</span>
+<span class="nc" id="L116">        String accessToken = githubProvider.getAccessToken(accessTokenDTO);</span>
+<span class="nc" id="L117">        GithubUser githubUser = githubProvider.getUser(accessToken);</span>
+        //System.out.println(githubUser.getName()+githubUser.getId());
+<span class="nc bnc" id="L119" title="All 4 branches missed.">        if (githubUser != null &amp;&amp; githubUser.getId() != null) {</span>
+<span class="nc" id="L120">            User user = new User();</span>
+<span class="nc" id="L121">            String token = UUID.randomUUID().toString();</span>
+<span class="nc" id="L122">            user.setToken(token);</span>
+            /*if(githubUser.getName()==null)
+                user.setName(getUserName(&quot;Github&quot;));
+            else */
+<span class="nc" id="L126">            user.setName(githubUser.getName());</span>
+<span class="nc" id="L127">            user.setAccountId(String.valueOf(githubUser.getId()));</span>
+//            user.setGmtCreate(System.currentTimeMillis());
+//            user.setGmtModified(user.getGmtCreate());
+<span class="nc" id="L130">            user.setAvatarUrl(&quot;/images/avatar/&quot; + (int) (Math.random() * 11) + &quot;.jpg&quot;);</span>
+<span class="nc" id="L131">            user = userService.createOrUpdate(user);</span>
+<span class="nc" id="L132">            UserDTO userDTO = userService.getUserDTO(user);</span>
+<span class="nc" id="L133">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,tokenUtils.getToken(userDTO),86400*3);</span>
+<span class="nc" id="L134">            response.addCookie(cookie);</span>
+<span class="nc" id="L135">            return &quot;redirect:/forum&quot;;</span>
+        } else {
+            // 登录失败，重新登录
+<span class="nc" id="L138">            log.error(&quot;callback get github error,{}&quot;, githubUser);</span>
+<span class="nc" id="L139">            return &quot;redirect:/forum&quot;;</span>
+        }
+        //return &quot;index&quot;;
+    }
+
+    @GetMapping(&quot;/callbackbaidu&quot;)
+    public String callbackBaidu(@RequestParam(name = &quot;code&quot;) String code,
+                                @RequestParam(name = &quot;state&quot;) String state,
+                                HttpServletResponse response,
+                                HttpServletRequest request,
+                                Model model) {
+
+<span class="nc" id="L151">        BaiduAccessTokenDTO baiduAccessTokenDTO = new BaiduAccessTokenDTO();</span>
+<span class="nc" id="L152">        baiduAccessTokenDTO.setGrant_type(&quot;authorization_code&quot;);</span>
+<span class="nc" id="L153">        baiduAccessTokenDTO.setCode(code);</span>
+<span class="nc" id="L154">        baiduAccessTokenDTO.setClient_id(baiduClientId);</span>
+<span class="nc" id="L155">        baiduAccessTokenDTO.setClient_secret(baiduClientSecret);</span>
+<span class="nc" id="L156">        baiduAccessTokenDTO.setRedirect_uri(baiduRedirectUri);</span>
+        // System.out.println(&quot;code是&quot;+code+&quot;state是&quot;+state);
+<span class="nc" id="L158">        String accessToken = baiduProvider.getAccessToken(baiduAccessTokenDTO);</span>
+<span class="nc" id="L159">        BaiduUserDTO baiduUser = baiduProvider.getUser(accessToken);</span>
+        // System.out.println(baiduUser.getUsername()+baiduUser.getOpenid());
+<span class="nc bnc" id="L161" title="All 4 branches missed.">        if (baiduUser != null &amp;&amp; baiduUser.getOpenid() != null) {</span>
+<span class="nc" id="L162">            User user = new User();</span>
+<span class="nc" id="L163">            UserInfo userInfo = new UserInfo();</span>
+<span class="nc" id="L164">            String token = UUID.randomUUID().toString();</span>
+<span class="nc" id="L165">            user.setName(baiduUser.getUsername());</span>
+<span class="nc" id="L166">            user.setToken(token);</span>
+<span class="nc" id="L167">            user.setBaiduAccountId(&quot;&quot; + baiduUser.getOpenid());</span>
+<span class="nc" id="L168">            user.setAvatarUrl(&quot;https://gss0.bdstatic.com/6LZ1dD3d1sgCo2Kml5_Y_D3/sys/portrait/item/&quot; + baiduUser.getPortrait());</span>
+<span class="nc" id="L169">            BeanUtils.copyProperties(baiduUser, userInfo);</span>
+<span class="nc" id="L170">            UserDTO loginuser = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L171">            int flag = userService.createOrUpdateBaidu(user, loginuser, userInfo);</span>
+           /* if (flag == 1) {//创建百度账号
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用百度账号成功注册本站！&quot;);
+            }*/
+<span class="nc bnc" id="L176" title="All 2 branches missed.">            if (flag == 2) {</span>
+<span class="nc" id="L177">                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);</span>
+<span class="nc" id="L178">                model.addAttribute(&quot;rsMessage&quot;, &quot;您的账号已成功绑定/更新百度账号！&quot;);</span>
+<span class="nc" id="L179">                return &quot;redirect:/user/set/account#bind&quot;;</span>
+            }
+           /* if (flag == 3) {
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用百度账号成功登陆本站！&quot;);
+            }*/
+<span class="nc" id="L185">            UserExample userExample = new UserExample();</span>
+<span class="nc" id="L186">            userExample.createCriteria()</span>
+<span class="nc" id="L187">                    .andBaiduAccountIdEqualTo(baiduUser.getOpenid());</span>
+<span class="nc" id="L188">            User dbUser = userService.selectUserByExample(userExample);</span>
+<span class="nc bnc" id="L189" title="All 2 branches missed.">            if(dbUser==null) return &quot;redirect:/forum&quot;;</span>
+<span class="nc" id="L190">            UserDTO userDTO = userService.getUserDTO(dbUser);</span>
+<span class="nc" id="L191">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,tokenUtils.getToken(userDTO),86400*3);</span>
+<span class="nc" id="L192">            response.addCookie(cookie);</span>
+<span class="nc" id="L193">            return &quot;redirect:/forum&quot;;</span>
+
+        } else {
+            // 登录失败，重新登录
+<span class="nc" id="L197">            log.error(&quot;callback get github error,{}&quot;, baiduUser);</span>
+<span class="nc" id="L198">            return &quot;redirect:/forum&quot;;</span>
+        }
+    }
+
+    @GetMapping(&quot;/callbackqq&quot;)
+    public String callbackQq(@RequestParam(name = &quot;code&quot;) String code,
+                             @RequestParam(name = &quot;state&quot;) String state,
+                             HttpServletResponse response,
+                             HttpServletRequest request,
+                             Model model) {
+
+<span class="nc" id="L209">        QqAccessTokenDTO qqAccessTokenDTO = new QqAccessTokenDTO();</span>
+<span class="nc" id="L210">        qqAccessTokenDTO.setGrant_type(&quot;authorization_code&quot;);</span>
+<span class="nc" id="L211">        qqAccessTokenDTO.setCode(code);</span>
+<span class="nc" id="L212">        qqAccessTokenDTO.setClient_id(qqClientId);</span>
+<span class="nc" id="L213">        qqAccessTokenDTO.setClient_secret(qqClientSecret);</span>
+<span class="nc" id="L214">        qqAccessTokenDTO.setRedirect_uri(qqRedirectUri);</span>
+        // System.out.println(&quot;code是&quot;+code+&quot;state是&quot;+state);
+<span class="nc" id="L216">        String string = qqProvider.getAccessToken(qqAccessTokenDTO);</span>
+<span class="nc" id="L217">        String access_token = string.split(&quot;&amp;&quot;)[0].split(&quot;=&quot;)[1];</span>
+<span class="nc" id="L218">        String openid = qqProvider.getOpenID(access_token);</span>
+<span class="nc" id="L219">        QqUserDTO qqUser = qqProvider.getUser(access_token, qqClientId, openid);</span>
+<span class="nc bnc" id="L220" title="All 4 branches missed.">        if (qqUser != null &amp;&amp; qqUser.getOpenId() != null) {</span>
+<span class="nc" id="L221">            User user = new User();</span>
+<span class="nc" id="L222">            UserInfo userInfo = new UserInfo();</span>
+<span class="nc bnc" id="L223" title="All 2 branches missed.">            if (getQqUnionId == 1) {</span>
+<span class="nc" id="L224">                user.setQqAccountId(qqProvider.getUnionId(access_token));</span>
+            } else {
+<span class="nc" id="L226">                user.setQqAccountId(openid);</span>
+            }
+<span class="nc" id="L228">            String token = UUID.randomUUID().toString();</span>
+<span class="nc" id="L229">            user.setName(qqUser.getNickname());</span>
+<span class="nc" id="L230">            user.setToken(token);</span>
+            //user.setQqAccountId(qqUser.getOpenId());
+<span class="nc" id="L232">            user.setAvatarUrl(qqUser.getFigureurl_qq());</span>
+<span class="nc" id="L233">            userInfo.setSex(qqUser.getGender());</span>
+<span class="nc bnc" id="L234" title="All 2 branches missed.">            if (StringUtils.isBlank(qqUser.getProvince())) qqUser.setProvince(&quot;全部&quot;);</span>
+<span class="nc bnc" id="L235" title="All 2 branches missed.">            if (StringUtils.isBlank(qqUser.getCity())) qqUser.setCity(&quot;全部&quot;);</span>
+<span class="nc" id="L236">            userInfo.setLocation(qqUser.getProvince() + &quot;-&quot; + qqUser.getCity() + &quot;-全部&quot;);</span>
+<span class="nc bnc" id="L237" title="All 2 branches missed.">            if (!StringUtils.isBlank(qqUser.getConstellation())) userInfo.setConstellation(qqUser.getConstellation());</span>
+<span class="nc" id="L238">            userInfo.setBirthday(qqUser.getYear() + &quot;-10-10&quot;);</span>
+<span class="nc" id="L239">            UserDTO loginuser = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L240">            int flag = userService.createOrUpdateQq(user, loginuser, userInfo);</span>
+        /*    if (flag == 1) {//创建qq账号
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用QQ账号成功注册本站！&quot;);
+            }*/
+<span class="nc bnc" id="L245" title="All 2 branches missed.">            if (flag == 2) {</span>
+               /* model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您的账号已成功绑定/更新QQ账号！&quot;);*/
+<span class="nc" id="L248">                return &quot;redirect:/user/set/account#bind&quot;;</span>
+            }
+         /*   if (flag == 3) {
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用QQ账号成功登陆本站！&quot;);
+            }*/
+<span class="nc" id="L254">            UserExample userExample = new UserExample();</span>
+<span class="nc" id="L255">            userExample.createCriteria()</span>
+<span class="nc" id="L256">                    .andQqAccountIdEqualTo(user.getQqAccountId());</span>
+<span class="nc" id="L257">            User dbUser = userService.selectUserByExample(userExample);</span>
+<span class="nc bnc" id="L258" title="All 2 branches missed.">            if(dbUser==null) return &quot;redirect:/forum&quot;;</span>
+<span class="nc" id="L259">            UserDTO userDTO = userService.getUserDTO(dbUser);</span>
+<span class="nc" id="L260">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,tokenUtils.getToken(userDTO),86400*3);</span>
+<span class="nc" id="L261">            response.addCookie(cookie);</span>
+<span class="nc" id="L262">            return &quot;redirect:/forum&quot;;</span>
+
+        } else {
+<span class="nc" id="L265">            log.error(&quot;callback get qq error,{}&quot;, qqUser);</span>
+<span class="nc" id="L266">            return &quot;redirect:/&quot;;</span>
+        }
+    }
+
+    @GetMapping(&quot;/callbackweibo&quot;)
+    public String callbackWeibo(@RequestParam(name = &quot;code&quot;) String code,
+                                @RequestParam(name = &quot;state&quot;) String state,
+                                HttpServletResponse response,
+                                HttpServletRequest request,
+                                Model model) {
+
+<span class="nc" id="L277">        WeiboAccessTokenDTO weiboAccessTokenDTO = new WeiboAccessTokenDTO();</span>
+<span class="nc" id="L278">        weiboAccessTokenDTO.setGrant_type(&quot;authorization_code&quot;);</span>
+<span class="nc" id="L279">        weiboAccessTokenDTO.setCode(code);</span>
+<span class="nc" id="L280">        weiboAccessTokenDTO.setClient_id(weiboClientId);</span>
+<span class="nc" id="L281">        weiboAccessTokenDTO.setClient_secret(weiboClientSecret);</span>
+<span class="nc" id="L282">        weiboAccessTokenDTO.setRedirect_uri(weiboRedirectUri);</span>
+        // System.out.println(&quot;code是&quot;+code+&quot;state是&quot;+state);
+<span class="nc" id="L284">        String jsonString = weiboProvider.getAccessToken(weiboAccessTokenDTO);</span>
+<span class="nc" id="L285">        JSONObject obj = JSONObject.parseObject(jsonString);</span>
+<span class="nc" id="L286">        String access_token = obj.getString(&quot;access_token&quot;);</span>
+<span class="nc" id="L287">        String uid = obj.getString(&quot;uid&quot;);</span>
+<span class="nc" id="L288">        WeiboUserDTO weiboUser = weiboProvider.getUser(access_token, uid);</span>
+<span class="nc bnc" id="L289" title="All 4 branches missed.">        if (weiboUser != null &amp;&amp; weiboUser.getIdstr() != null) {</span>
+<span class="nc" id="L290">            User user = new User();</span>
+<span class="nc" id="L291">            UserInfo userInfo = new UserInfo();</span>
+<span class="nc" id="L292">            String token = UUID.randomUUID().toString();</span>
+<span class="nc" id="L293">            user.setName(weiboUser.getName());</span>
+<span class="nc" id="L294">            user.setToken(token);</span>
+<span class="nc" id="L295">            user.setWeiboAccountId(weiboUser.getIdstr());</span>
+<span class="nc" id="L296">            user.setAvatarUrl(weiboUser.getAvatar_hd());</span>
+<span class="nc" id="L297">            userInfo.setUserdetail(weiboUser.getDescription());</span>
+<span class="nc bnc" id="L298" title="All 2 branches missed.">            if (&quot;f&quot;.equals(weiboUser.getGender())) userInfo.setSex(&quot;女&quot;);</span>
+<span class="nc" id="L299">            else userInfo.setSex(&quot;男&quot;);</span>
+<span class="nc" id="L300">            userInfo.setLocation(weiboUser.getLocation());</span>
+            //BeanUtils.copyProperties(weiboUser,userInfo);
+<span class="nc" id="L302">            UserDTO loginuser = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L303">            int flag = userService.createOrUpdateWeibo(user, loginuser, userInfo);</span>
+          /*  if (flag == 1) {//创建百度账号
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用微博账号成功注册本站！&quot;);
+            }*/
+<span class="nc bnc" id="L308" title="All 2 branches missed.">            if (flag == 2) {</span>
+<span class="nc" id="L309">                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);</span>
+<span class="nc" id="L310">                model.addAttribute(&quot;rsMessage&quot;, &quot;您的账号已成功绑定/更新微博账号！&quot;);</span>
+<span class="nc" id="L311">                return &quot;redirect:/user/set/account#bind&quot;;</span>
+            }
+           /* if (flag == 3) {
+                model.addAttribute(&quot;rsTitle&quot;, &quot;成功啦！！！&quot;);
+                model.addAttribute(&quot;rsMessage&quot;, &quot;您已使用微博账号成功登陆本站！&quot;);
+
+            }*/
+<span class="nc" id="L318">            UserExample userExample = new UserExample();</span>
+<span class="nc" id="L319">            userExample.createCriteria()</span>
+<span class="nc" id="L320">                    .andWeiboAccountIdEqualTo(user.getWeiboAccountId());</span>
+<span class="nc" id="L321">            User dbUser = userService.selectUserByExample(userExample);</span>
+<span class="nc bnc" id="L322" title="All 2 branches missed.">            if(dbUser==null) return &quot;redirect:/forum&quot;;</span>
+<span class="nc" id="L323">            UserDTO userDTO = userService.getUserDTO(dbUser);</span>
+<span class="nc" id="L324">            Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,tokenUtils.getToken(userDTO),86400*3);</span>
+<span class="nc" id="L325">            response.addCookie(cookie);</span>
+<span class="nc" id="L326">            return &quot;redirect:/forum&quot;;</span>
+
+        } else {
+<span class="nc" id="L329">            log.error(&quot;callback get github error,{}&quot;, weiboUser);</span>
+<span class="nc" id="L330">            return &quot;redirect:/&quot;;</span>
+        }
+    }
+
+
+    @RequestMapping(value = &quot;/creatAccount/baidu&quot;, method = RequestMethod.POST)
+    public String creatAccountFromBaidu(HttpServletRequest request,
+                                        HttpServletResponse response,
+                                        @RequestParam(name = &quot;name&quot;, required = false) String name,
+                                        Model model) {
+<span class="nc" id="L340">        UserInfo userInfoTemp = (UserInfo) request.getSession().getAttribute(&quot;userInfoTemp&quot;);</span>
+<span class="nc" id="L341">        User userTemp = (User) request.getSession().getAttribute(&quot;userTemp&quot;);</span>
+<span class="nc bnc" id="L342" title="All 4 branches missed.">        if (name != null &amp;&amp; StringUtils.isNotBlank(name)) userTemp.setName(name);</span>
+<span class="nc" id="L343">        userService.createNewBaidu(userTemp, userInfoTemp);</span>
+<span class="nc" id="L344">        return &quot;result&quot;;</span>
+    }
+
+
+    @GetMapping(&quot;/logout&quot;)
+    public String logout(HttpServletResponse response) {
+
+      /*  Cookie cookie = new Cookie(&quot;token&quot;, null);
+        cookie.setDomain(domain);
+        cookie.setPath(&quot;/&quot;);
+        cookie.setMaxAge(0);*/
+<span class="nc" id="L355">        Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,null,0);</span>
+<span class="nc" id="L356">        response.addCookie(cookie);</span>
+<span class="nc" id="L357">        return &quot;redirect:/forum&quot;;</span>
+    }
+
+    @PostMapping(&quot;/callbackOpenid&quot;)
+    @ResponseBody
+    public Map&lt;String, Object&gt; callbackOpenid(HttpServletRequest request,
+                                              HttpServletResponse response) {
+<span class="nc" id="L364">        Map&lt;String, Object&gt; map = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L365">        map.put(&quot;info&quot;, &quot;进来了&quot;);</span>
+<span class="nc" id="L366">        return map;</span>
+    }
+
+    @Deprecated
+    public String getUserName(String authorizeSize) {
+<span class="nc" id="L371">        String str = RandomStringUtils.random(5,</span>
+                &quot;abcdefghijklmnopqrstuvwxyz1234567890&quot;);
+<span class="nc" id="L373">        String name = authorizeSize + &quot;用户_&quot; + str;</span>
+<span class="nc" id="L374">        return name;</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

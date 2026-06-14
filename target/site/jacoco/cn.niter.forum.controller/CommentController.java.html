@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CommentController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">CommentController.java</span></div><h1>CommentController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.dto.CommentDTO;
+import cn.niter.forum.dto.CommentQueryDTO;
+import cn.niter.forum.dto.QuestionDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.enums.CommentTypeEnum;
+import cn.niter.forum.service.CommentService;
+import cn.niter.forum.service.QuestionService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+
+import javax.servlet.http.HttpServletRequest;
+import java.util.List;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L28">public class CommentController {</span>
+
+    @Autowired
+    private CommentService commentService;
+    @Value(&quot;${vaptcha.vid}&quot;)
+    private String vaptcha_vid;
+    @Autowired
+    private QuestionService questionService;
+    @GetMapping(value = {&quot;/comment/{id}&quot;})
+    public String comment(@PathVariable(name = &quot;id&quot;) Long id, HttpServletRequest request, Model model){
+
+<span class="nc" id="L39">        UserDTO viewUser = (UserDTO)request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc bnc" id="L40" title="All 2 branches missed.">        if(viewUser==null){</span>
+<span class="nc" id="L41">            model.addAttribute(&quot;rsTitle&quot;, &quot;您无权访问！&quot;);</span>
+<span class="nc" id="L42">            model.addAttribute(&quot;rsMessage&quot;, &quot;高级回复页游客不可见，快去登录吧&quot;);</span>
+<span class="nc" id="L43">            return &quot;result&quot;;</span>
+        }
+        CommentDTO commentDTO;
+<span class="nc" id="L46">        CommentQueryDTO commentQueryDTO = new CommentQueryDTO();</span>
+<span class="nc" id="L47">        commentQueryDTO.setId(id);</span>
+<span class="nc" id="L48">        commentQueryDTO.convert();</span>
+<span class="nc" id="L49">        List&lt;CommentDTO&gt; commentDTOs = commentService.list(commentQueryDTO).getData();</span>
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        if(commentDTOs.size()==1){</span>
+<span class="nc" id="L51">            commentDTO = commentDTOs.get(0);</span>
+        }else {
+<span class="nc" id="L53">            model.addAttribute(&quot;rsTitle&quot;, &quot;该页面无法访问！&quot;);</span>
+<span class="nc" id="L54">            model.addAttribute(&quot;rsMessage&quot;, &quot;请确认路径是否正确&quot;);</span>
+<span class="nc" id="L55">            return &quot;result&quot;;</span>
+        }
+<span class="nc" id="L57">        List&lt;CommentDTO&gt; subComments = commentService.listByTargetId(id, CommentTypeEnum.COMMENT);</span>
+<span class="nc" id="L58">        QuestionDTO questionDTO = questionService.getById(commentDTO.getParentId(), viewUser.getId());</span>
+<span class="nc" id="L59">        model.addAttribute(&quot;question&quot;, questionDTO);</span>
+<span class="nc" id="L60">        model.addAttribute(&quot;comment&quot;, commentDTO);</span>
+<span class="nc" id="L61">        model.addAttribute(&quot;subComments&quot;, subComments);</span>
+<span class="nc" id="L62">        model.addAttribute(&quot;navtype&quot;, &quot;communitynav&quot;);</span>
+<span class="nc" id="L63">        model.addAttribute(&quot;vaptcha_vid&quot;, vaptcha_vid);</span>
+<span class="nc" id="L64">        return &quot;p/comment&quot;;</span>
+    }
+
+
+
+
+
+/*
+    @Autowired
+    private CommentService commentService;
+    @Autowired
+    private BaiduCloudProvider baiduCloudProvider;
+
+    @Deprecated
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/comment&quot;, method = RequestMethod.POST)
+    public Object post(@RequestBody CommentCreateDTO commentCreateDTO,//@RequestBody接受json格式的数据
+                       HttpServletRequest request) {
+
+        UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);
+        if (user == null) {
+            return ResultDTO.errorOf(CustomizeErrorCode.NO_LOGIN);
+        }
+
+        if (commentCreateDTO == null || StringUtils.isBlank(commentCreateDTO.getContent())) {
+            return ResultDTO.errorOf(CustomizeErrorCode.CONTENT_IS_EMPTY);
+        }
+        ResultDTO resultDTO = baiduCloudProvider.getTextCensorReult(commentCreateDTO.getContent());
+        if(resultDTO.getCode()!=1){
+            return resultDTO;
+        }
+
+        Comment comment = new Comment();
+        comment.setParentId(commentCreateDTO.getParentId());
+        comment.setContent(commentCreateDTO.getContent());
+        comment.setType(commentCreateDTO.getType());
+        comment.setGmtModified(System.currentTimeMillis());
+        comment.setGmtCreate(System.currentTimeMillis());
+        comment.setCommentator(user.getId());
+        comment.setLikeCount(0L);
+        UserAccount userAccount = new UserAccount();
+        userAccount.setVipRank(user.getVipRank());
+        userAccount.setGroupId(user.getGroupId());
+        userAccount.setUserId(user.getId());
+        commentService.insert(comment,user,userAccount);
+
+       return ResultDTO.okOf(&quot;回复成功！&quot;);
+
+    }
+
+    @Deprecated
+    @ResponseBody
+    @RequestMapping(value = &quot;/comment/{id}&quot;, method = RequestMethod.GET)
+    public ResultDTO&lt;List&lt;CommentDTO&gt;&gt; comments(@PathVariable(name = &quot;id&quot;) Long id) {
+        List&lt;CommentDTO&gt; commentDTOS = commentService.listByTargetId(id, CommentTypeEnum.COMMENT);
+        return ResultDTO.okOf(commentDTOS);
+    }
+
+    @Deprecated
+    @PostMapping(&quot;/comment/del/id&quot;)
+    @ResponseBody
+    public Map&lt;String,Object&gt; deleteCommentById(HttpServletRequest request,
+                                                     @RequestParam(name = &quot;id&quot;,defaultValue = &quot;0&quot;) Long id
+                                                     ,@RequestParam(name = &quot;type&quot;,defaultValue = &quot;0&quot;) Integer type ) {
+
+        UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);
+        UserAccount userAccount = new UserAccount();
+        userAccount.setVipRank(user.getVipRank());
+        userAccount.setGroupId(user.getGroupId());
+        userAccount.setUserId(user.getId());
+        if (user == null||userAccount==null) {
+            throw new CustomizeException(CustomizeErrorCode.NO_LOGIN);
+        }
+        Map&lt;String,Object&gt; map  = new HashMap&lt;&gt;();
+        if(id==null||id==0||type==null||type==0) {
+            map.put(&quot;code&quot;,500);
+            map.put(&quot;msg&quot;,&quot;妈呀，出问题啦！&quot;);
+        }
+        else {
+            int c = commentService.delCommentByIdAndType(user.getId(),userAccount.getGroupId(),id,type);
+            if(c==0) {
+                map.put(&quot;code&quot;,500);
+                map.put(&quot;msg&quot;,&quot;哎呀，该评论已删除或您无权删除！&quot;);
+            }
+            else {
+                map.put(&quot;code&quot;,200);
+                map.put(&quot;msg&quot;,&quot;恭喜您，成功删除&quot;+c+&quot;条评论及子评论！&quot;);
+            }
+        }
+        return map;
+    }
+
+*/
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

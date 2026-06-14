@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TalkVO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.vo</a> &gt; <span class="el_source">TalkVO.java</span></div><h1>TalkVO.java</h1><pre class="source lang-java linenums">package cn.niter.forum.vo;
+
+import cn.niter.forum.dto.UserDTO;
+import io.swagger.annotations.ApiModel;
+import io.swagger.annotations.ApiModelProperty;
+import lombok.Data;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/9/24 21:33
+ * @site niter.cn
+ */
+
+<span class="nc bnc" id="L15" title="All 212 branches missed.">@Data</span>
+@ApiModel(description=&quot;说说视图对象&quot;)
+public class TalkVO {
+
+
+    @ApiModelProperty(value=&quot;说说id&quot;)
+<span class="nc" id="L21">    private Long id;</span>
+
+    @ApiModelProperty(value=&quot;说说状态&quot;)
+<span class="nc" id="L24">    private Integer status;</span>
+
+    @ApiModelProperty(value=&quot;说说创建时间&quot;)
+<span class="nc" id="L27">    private Long gmtCreate;</span>
+
+    @ApiModelProperty(value=&quot;说说修改时间&quot;)
+<span class="nc" id="L30">    private Long gmtModified;</span>
+
+    @ApiModelProperty(value=&quot;说说修改时间字符串&quot;)
+<span class="nc" id="L33">    private String gmtModifiedStr;</span>
+
+    @ApiModelProperty(value=&quot;最后评论时间&quot;)
+<span class="nc" id="L36">    private Long gmtLatestComment;</span>
+
+    @ApiModelProperty(value=&quot;最后评论时间字符串&quot;)
+<span class="nc" id="L39">    private String gmtLatestCommentStr;</span>
+
+    @ApiModelProperty(value=&quot;内容&quot;)
+<span class="nc" id="L42">    private String description;</span>
+
+    @ApiModelProperty(value=&quot;说说类型,默认为1&quot;,example=&quot;1&quot;)
+<span class="nc" id="L45">    private Integer type;</span>
+
+    @ApiModelProperty(value=&quot;图片地址&quot;)
+<span class="nc" id="L48">    private String images;</span>
+
+    @ApiModelProperty(value=&quot;图片地址数组&quot;)
+<span class="nc" id="L51">    private String[] imageUrls;</span>
+
+    @ApiModelProperty(value=&quot;视频地址&quot;)
+<span class="nc" id="L54">    private String video;</span>
+
+<span class="nc" id="L56">    @ApiModelProperty(value=&quot;浏览数&quot;,example=&quot;1&quot;)</span>
+<span class="nc" id="L57">    private Integer viewCount = 0;</span>
+
+<span class="nc" id="L59">    @ApiModelProperty(value=&quot;点赞数&quot;,example=&quot;1&quot;)</span>
+<span class="nc" id="L60">    private Integer likeCount = 0;</span>
+
+<span class="nc" id="L62">    @ApiModelProperty(value=&quot;评论数&quot;,example=&quot;1&quot;)</span>
+<span class="nc" id="L63">    private Integer commentCount = 0;</span>
+
+    @ApiModelProperty(value=&quot;发表者&quot;)
+<span class="nc" id="L66">    private UserDTO user;</span>
+
+
+
+    @ApiModelProperty(value=&quot;标题&quot;)
+<span class="nc" id="L71">    private String title;</span>
+
+    @ApiModelProperty(value=&quot;阅读权限&quot;,example=&quot;0&quot;)
+<span class="nc" id="L74">    private Integer permission;</span>
+
+    @ApiModelProperty(value=&quot;用户组字符串&quot;)
+<span class="nc" id="L77">    private String userGroupStr;</span>
+
+
+    //状态
+<span class="nc" id="L81">    @ApiModelProperty(value=&quot;是否合法（通过审核）&quot;)</span>
+<span class="nc" id="L82">    private boolean approved = true;//是否合法（通过审核）</span>
+<span class="nc" id="L83">    @ApiModelProperty(value=&quot;是否置顶&quot;)</span>
+<span class="nc" id="L84">    private boolean sticky = false;//是否置顶</span>
+<span class="nc" id="L85">    @ApiModelProperty(value=&quot;是否加精&quot;)</span>
+<span class="nc" id="L86">    private boolean essence = false;//是否加精</span>
+<span class="nc" id="L87">    @ApiModelProperty(value=&quot;是否收藏&quot;)</span>
+<span class="nc" id="L88">    private boolean favorite = false;//是否收藏</span>
+<span class="nc" id="L89">    @ApiModelProperty(value=&quot;是否编辑过&quot;)</span>
+<span class="nc" id="L90">    private boolean edited = false;//是否编辑过</span>
+<span class="nc" id="L91">    @ApiModelProperty(value=&quot;是否收费&quot;)</span>
+<span class="nc" id="L92">    private boolean paid = false;//是否收费</span>
+<span class="nc" id="L93">    @ApiModelProperty(value=&quot;能否回复&quot;)</span>
+<span class="nc" id="L94">    private boolean canReply = true;//能否回复</span>
+<span class="nc" id="L95">    @ApiModelProperty(value=&quot;能否查看&quot;)</span>
+<span class="nc" id="L96">    private boolean canView = true;//能否查看</span>
+<span class="nc" id="L97">    @ApiModelProperty(value=&quot;能否收藏&quot;)</span>
+<span class="nc" id="L98">    private boolean canFavorite = true;//能否收藏</span>
+<span class="nc" id="L99">    @ApiModelProperty(value=&quot;能否置顶，最高权限标志&quot;)</span>
+<span class="nc" id="L100">    private boolean canSticky = false;//能否置顶，最高权限标志</span>
+<span class="nc" id="L101">    @ApiModelProperty(value=&quot;能否加精&quot;)</span>
+<span class="nc" id="L102">    private boolean canEssence = false;//能否加精</span>
+<span class="nc" id="L103">    @ApiModelProperty(value=&quot;能否删除&quot;)</span>
+<span class="nc" id="L104">    private boolean canDelete = false;//能否删除</span>
+<span class="nc" id="L105">    @ApiModelProperty(value=&quot;能否提升&quot;)</span>
+<span class="nc" id="L106">    private boolean canPromote = false;//能否提升</span>
+<span class="nc" id="L107">    @ApiModelProperty(value=&quot;能否修改分类&quot;)</span>
+<span class="nc" id="L108">    private boolean canClassify = false;//能否修改分类</span>
+<span class="nc" id="L109">    @ApiModelProperty(value=&quot;能否编辑&quot;)</span>
+<span class="nc" id="L110">    private boolean canEdit = false;//能否编辑</span>
+    /*public void convert(){//对部分的参数进行转化
+       //待完善
+        this.gmtLatestCommentStr = timeUtils.getTime(this.gmtLatestComment,null);
+        this.userGroupStr = env.getProperty(&quot;user.group.r&quot;+this.user.getGroupId());
+
+    }*/
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

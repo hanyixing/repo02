@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TinifyProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.provider</a> &gt; <span class="el_source">TinifyProvider.java</span></div><h1>TinifyProvider.java</h1><pre class="source lang-java linenums">package cn.niter.forum.provider;
+
+import com.tinify.Source;
+import com.tinify.Tinify;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+@Component
+<span class="nc" id="L14">public class TinifyProvider {</span>
+
+
+    @Value(&quot;${tinify.key}&quot;)
+    private String tinifyKey;
+
+      public InputStream getStreamfromUrl(String url){
+<span class="nc" id="L21">          Tinify.setKey(tinifyKey);</span>
+<span class="nc" id="L22">          Source source = null;</span>
+<span class="nc" id="L23">          InputStream inputStream=null;</span>
+          try {
+              //source = Tinify.fromUrl(&quot;https://qcdn.niter.cn/demo/img-e0a3caa1dea1c79212f411b57f053c50.jpg&quot;);
+<span class="nc" id="L26">              byte[] resultData = Tinify.fromUrl(url).toBuffer();</span>
+<span class="nc" id="L27">              inputStream = new ByteArrayInputStream(resultData);</span>
+
+              //byte[] resultData = Tinify.fromBuffer(sourceData).toBuffer();
+              //source = Tinify.fromFile(&quot;unoptimized.jpg&quot;);
+              //source.toFile(&quot;C:\\Users\\kuang\\Desktop\\1.png&quot;);
+             // System.out.println(&quot;ok了&quot;);
+<span class="nc" id="L33">          } catch (IOException e) {</span>
+<span class="nc" id="L34">              e.printStackTrace();</span>
+<span class="nc" id="L35">          }</span>
+<span class="nc" id="L36">          return inputStream;</span>
+
+      }
+
+    public InputStream getStreamfromInputStream(InputStream inputStream){
+<span class="nc" id="L41">        Tinify.setKey(tinifyKey);</span>
+        //Source source = null;
+<span class="nc" id="L43">        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();</span>
+<span class="nc" id="L44">        byte[] buff = new byte[100];</span>
+<span class="nc" id="L45">        int rc = 0;</span>
+        try {
+<span class="nc bnc" id="L47" title="All 2 branches missed.">            while ((rc = inputStream.read(buff, 0, 100)) &gt; 0) {</span>
+<span class="nc" id="L48">                byteArrayOutputStream.write(buff, 0, rc);</span>
+            }
+<span class="nc" id="L50">            byte[] sourceData = byteArrayOutputStream.toByteArray();</span>
+<span class="nc" id="L51">            byte[] resultData = Tinify.fromBuffer(sourceData).toBuffer();</span>
+            //source = Tinify.fromUrl(&quot;https://qcdn.niter.cn/demo/img-e0a3caa1dea1c79212f411b57f053c50.jpg&quot;);
+            //byte[] resultData = Tinify.fromUrl(&quot;https://tinypng.com/images/panda-happy.png&quot;).toBuffer();
+<span class="nc" id="L54">            inputStream = new ByteArrayInputStream(resultData);</span>
+            //byte[] resultData = Tinify.fromBuffer(sourceData).toBuffer();
+            //source = Tinify.fromFile(&quot;unoptimized.jpg&quot;);
+            //source.toFile(&quot;C:\\Users\\kuang\\Desktop\\1.png&quot;);
+            // System.out.println(&quot;ok了&quot;);
+<span class="nc" id="L59">        } catch (IOException e) {</span>
+<span class="nc" id="L60">            e.printStackTrace();</span>
+<span class="nc" id="L61">        }</span>
+<span class="nc" id="L62">        return inputStream;</span>
+
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

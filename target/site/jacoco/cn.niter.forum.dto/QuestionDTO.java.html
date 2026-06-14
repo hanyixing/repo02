@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>QuestionDTO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.dto</a> &gt; <span class="el_source">QuestionDTO.java</span></div><h1>QuestionDTO.java</h1><pre class="source lang-java linenums">package cn.niter.forum.dto;
+
+import cn.niter.forum.model.UserAccount;
+import lombok.Data;
+
+<span class="nc bnc" id="L6" title="All 234 branches missed.">@Data</span>
+public class QuestionDTO {
+<span class="nc" id="L8">    private Long id;</span>
+<span class="nc" id="L9">    private String title;</span>
+<span class="nc" id="L10">    private String description;</span>
+<span class="nc" id="L11">    private String tag;</span>
+<span class="nc" id="L12">    private Long gmtCreate;</span>
+<span class="nc" id="L13">    private Long gmtModified;</span>
+<span class="nc" id="L14">    private String gmtModifiedStr;</span>
+<span class="nc" id="L15">    private Long creator;</span>
+<span class="nc" id="L16">    private Integer viewCount;</span>
+<span class="nc" id="L17">    private Integer commentCount;</span>
+<span class="nc" id="L18">    private Integer likeCount;</span>
+<span class="nc" id="L19">    private String userGroupName;</span>
+    //private User user;
+<span class="nc" id="L21">    private UserDTO user;</span>
+<span class="nc" id="L22">    private UserAccount userAccount;</span>
+<span class="nc" id="L23">    private Long gmtLatestComment;</span>
+<span class="nc" id="L24">    private String gmtLatestCommentStr;</span>
+<span class="nc" id="L25">    private String shortDescription;</span>
+<span class="nc" id="L26">    private Integer isVisible;</span>
+<span class="nc" id="L27">    private Integer status;</span>
+<span class="nc" id="L28">    private Integer column2;</span>
+<span class="nc" id="L29">    private Integer permission;//阅读权限</span>
+
+    //状态
+<span class="nc" id="L32">    private boolean approved = true;//是否合法（通过审核）</span>
+<span class="nc" id="L33">    private boolean sticky = false;//是否置顶</span>
+<span class="nc" id="L34">    private boolean essence = false;//是否加精</span>
+<span class="nc" id="L35">    private boolean favorite = false;//是否收藏</span>
+<span class="nc" id="L36">    private boolean edited = false;//是否编辑过</span>
+<span class="nc" id="L37">    private boolean paid = false;//是否收费</span>
+<span class="nc" id="L38">    private boolean canReply = true;//能否回复</span>
+<span class="nc" id="L39">    private boolean canView = true;//能否查看</span>
+<span class="nc" id="L40">    private boolean canFavorite = true;//能否收藏</span>
+<span class="nc" id="L41">    private boolean canSticky = false;//能否置顶，最高权限标志</span>
+<span class="nc" id="L42">    private boolean canEssence = false;//能否加精</span>
+<span class="nc" id="L43">    private boolean canDelete = false;//能否删除</span>
+<span class="nc" id="L44">    private boolean canPromote = false;//能否提升</span>
+<span class="nc" id="L45">    private boolean canClassify = false;//能否修改分类</span>
+<span class="nc" id="L46">    private boolean canEdit = false;//能否编辑</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

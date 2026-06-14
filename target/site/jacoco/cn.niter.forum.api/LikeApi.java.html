@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>LikeApi.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.api</a> &gt; <span class="el_source">LikeApi.java</span></div><h1>LikeApi.java</h1><pre class="source lang-java linenums">package cn.niter.forum.api;
+
+import cn.niter.forum.annotation.UserLoginToken;
+import cn.niter.forum.dto.ThumbDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.service.LikeService;
+import cn.niter.forum.vo.ThumbVO;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/7/13 23:07
+ * @site niter.cn
+ */
+@Controller
+@RequestMapping(&quot;/api/like&quot;)
+@Api(tags={&quot;点赞/收藏接口&quot;})
+<span class="fc" id="L27">public class LikeApi {</span>
+    @Autowired
+    private LikeService likeService;
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;取消收藏&quot;,notes = &quot;只有当作者登录后才能取消收藏&quot;)
+    @DeleteMapping(&quot;/remove&quot;)
+    @ResponseBody
+    public Object removeLikeById(HttpServletRequest request
+            ,@RequestBody @Valid ThumbVO thumbVO
+                                 ) {
+<span class="fc" id="L38">        UserDTO userDTO = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="fc" id="L39">        ThumbDTO thumbDTO = new ThumbDTO();</span>
+<span class="fc" id="L40">        BeanUtils.copyProperties(thumbVO, thumbDTO);</span>
+<span class="fc" id="L41">        thumbDTO.setUser(userDTO);</span>
+<span class="fc" id="L42">        return likeService.remove(thumbDTO);</span>
+        //return likeService.removeLikeByIdAndType(userDTO.getId(),thumbVO.getTargetId(),thumbVO.getType());
+    }
+
+    @UserLoginToken
+    @ApiOperation(value = &quot;新增收藏&quot;,notes = &quot;只有当作者登录后才能收藏&quot;)
+    @PostMapping(&quot;/insert&quot;)
+    @ResponseBody
+    public Object insert(HttpServletRequest request
+           ,@RequestBody @Valid ThumbVO thumbVO) {
+
+<span class="fc" id="L53">        UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="fc" id="L54">        ThumbDTO thumbDTO = new ThumbDTO();</span>
+<span class="fc" id="L55">        BeanUtils.copyProperties(thumbVO, thumbDTO);</span>
+<span class="fc" id="L56">        thumbDTO.setGmtCreate(System.currentTimeMillis());</span>
+<span class="fc" id="L57">        thumbDTO.setGmtModified(thumbDTO.getGmtCreate());</span>
+<span class="fc" id="L58">        thumbDTO.setUser(user);</span>
+<span class="fc" id="L59">       return likeService.insert(thumbDTO);</span>
+    }
+
+
+}
+
+
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

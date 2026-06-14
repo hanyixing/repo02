@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ResultDTO.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.dto</a> &gt; <span class="el_source">ResultDTO.java</span></div><h1>ResultDTO.java</h1><pre class="source lang-java linenums">package cn.niter.forum.dto;
+
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import lombok.Data;
+
+<span class="pc bnc" id="L7" title="All 30 branches missed.">@Data</span>
+public class ResultDTO&lt;T&gt; {
+<span class="fc" id="L9">    private Integer code;</span>
+<span class="fc" id="L10">    private String message;</span>
+<span class="fc" id="L11">    private T data;</span>
+
+    public static ResultDTO errorOf(Integer code, String message) {
+<span class="fc" id="L14">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="fc" id="L15">        resultDTO.setCode(code);</span>
+<span class="fc" id="L16">        resultDTO.setMessage(message);</span>
+<span class="fc" id="L17">        return resultDTO;</span>
+    }
+
+    public static ResultDTO errorOf(CustomizeErrorCode errorCode) {
+<span class="fc" id="L21">        return errorOf(errorCode.getCode(), errorCode.getMessage());</span>
+    }
+
+    public static  &lt;T&gt;ResultDTO errorOf(CustomizeErrorCode errorCode, T t) {
+<span class="nc" id="L25">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="nc" id="L26">        resultDTO.setCode(errorCode.getCode());</span>
+<span class="nc" id="L27">        resultDTO.setMessage(errorCode.getMessage());</span>
+<span class="nc" id="L28">        resultDTO.setData(t);</span>
+<span class="nc" id="L29">        return resultDTO;</span>
+    }
+
+    public static ResultDTO errorOf(CustomizeException e) {
+<span class="nc" id="L33">        return errorOf(e.getCode(), e.getMessage());</span>
+    }
+
+    public static ResultDTO okOf() {
+<span class="nc" id="L37">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="nc" id="L38">        resultDTO.setCode(200);</span>
+<span class="nc" id="L39">        resultDTO.setMessage(&quot;请求成功&quot;);</span>
+<span class="nc" id="L40">        return resultDTO;</span>
+    }
+
+    public static ResultDTO okOf(String message) {
+<span class="fc" id="L44">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="fc" id="L45">        resultDTO.setCode(200);</span>
+<span class="fc" id="L46">        resultDTO.setMessage(message);</span>
+<span class="fc" id="L47">        return resultDTO;</span>
+    }
+
+    public static ResultDTO errorOf(String message) {
+<span class="fc" id="L51">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="fc" id="L52">        resultDTO.setCode(5000);</span>
+<span class="fc" id="L53">        resultDTO.setMessage(message);</span>
+<span class="fc" id="L54">        return resultDTO;</span>
+    }
+
+    public static ResultDTO resultOf(Integer code,String message) {
+<span class="fc" id="L58">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="fc" id="L59">        resultDTO.setCode(code);</span>
+<span class="fc" id="L60">        resultDTO.setMessage(message);</span>
+<span class="fc" id="L61">        return resultDTO;</span>
+    }
+
+    public static &lt;T&gt; ResultDTO okOf(T t) {
+<span class="fc" id="L65">        ResultDTO resultDTO = new ResultDTO();</span>
+<span class="fc" id="L66">        resultDTO.setCode(200);</span>
+<span class="fc" id="L67">        resultDTO.setMessage(&quot;请求成功&quot;);</span>
+<span class="fc" id="L68">        resultDTO.setData(t);</span>
+<span class="fc" id="L69">        return resultDTO;</span>
+    }
+
+}
+
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

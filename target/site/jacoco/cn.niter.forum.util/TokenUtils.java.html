@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TokenUtils.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.util</a> &gt; <span class="el_source">TokenUtils.java</span></div><h1>TokenUtils.java</h1><pre class="source lang-java linenums">package cn.niter.forum.util;
+
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.JWTVerifier;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.Claim;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * @author wadao
+ * @version 1.0
+ * @date 2020/4/22 22:03
+ * @site niter.cn
+ */
+
+@Component(&quot;TokenUtils&quot;)
+<span class="nc" id="L27">public class TokenUtils {</span>
+    //private static final String SECRET = &quot;cn.niter.sso&quot;;
+    private static String SECRET ;
+    @Value(&quot;${site.jwt.secret}&quot;)
+    public  void setSecret(String SECRET) {
+<span class="nc" id="L32">        this.SECRET= SECRET;</span>
+<span class="nc" id="L33">    }</span>
+
+    public String getToken(UserDTO user) {
+<span class="nc" id="L36">        String token = &quot;&quot;;</span>
+<span class="nc" id="L37">        token = JWT.create()</span>
+<span class="nc" id="L38">                .withIssuer(&quot;NiterUser&quot;)</span>
+                //.withAudience(&quot;&quot;+user.getId())// 将 user id 保存到 token 里面
+<span class="nc" id="L40">                .withClaim(&quot;name&quot;, user.getName())</span>
+<span class="nc" id="L41">                .withClaim(&quot;id&quot;,user.getId())</span>
+                //.withClaim(&quot;userId&quot;,&quot;&quot;+user.getId())
+<span class="nc" id="L43">                .withClaim(&quot;avatarUrl&quot;,user.getAvatarUrl())</span>
+<span class="nc" id="L44">                .withClaim(&quot;groupId&quot;,user.getGroupId())</span>
+<span class="nc" id="L45">                .withClaim(&quot;vipRank&quot;,user.getVipRank())</span>
+<span class="nc" id="L46">                .withExpiresAt(new Date(System.currentTimeMillis() + 3600000 * 24 * 3))//三天</span>
+<span class="nc" id="L47">                .sign(Algorithm.HMAC256(SECRET));// 以 password 作为 token 的密钥</span>
+<span class="nc" id="L48">        return token;</span>
+    }
+
+    public static ResultDTO verifyToken(String token) throws Exception {
+
+<span class="nc" id="L53">        JWTVerifier jwtVerifier = JWT.require(Algorithm.HMAC256(SECRET)).withIssuer(&quot;NiterUser&quot;).build();</span>
+        try {
+<span class="nc" id="L55">            DecodedJWT verify = jwtVerifier.verify(token);</span>
+<span class="nc" id="L56">            Map&lt;String, Claim&gt; map = verify.getClaims();</span>
+            //System.out.println(&quot;ClaimMap&quot; + JSON.toJSONString(map));
+<span class="nc" id="L58">            UserDTO userDTO = new UserDTO();</span>
+<span class="nc" id="L59">            userDTO.setId(map.get(&quot;id&quot;).asLong());</span>
+<span class="nc" id="L60">            userDTO.setName(map.get(&quot;name&quot;).asString());</span>
+<span class="nc" id="L61">            userDTO.setAvatarUrl(map.get(&quot;avatarUrl&quot;).asString());</span>
+<span class="nc" id="L62">            userDTO.setVipRank(map.get(&quot;vipRank&quot;).asInt());</span>
+<span class="nc" id="L63">            userDTO.setGroupId(map.get(&quot;groupId&quot;).asInt());</span>
+<span class="nc" id="L64">            Map&lt;String, String&gt; resultMap = new HashMap&lt;&gt;(map.size());</span>
+<span class="nc" id="L65">            map.forEach((k, v) -&gt; resultMap.put(k, v.asString()));</span>
+            //System.out.println(&quot;resultMap&quot; + JSON.toJSONString(resultMap));
+<span class="nc" id="L67">            return ResultDTO.okOf(userDTO);</span>
+
+<span class="nc" id="L69">        } catch (JWTVerificationException e) {</span>
+            //System.err.println(&quot;token验证失败：&quot;+e.getMessage());
+<span class="nc" id="L71">            return ResultDTO.errorOf(CustomizeErrorCode.NO_LOGIN);</span>
+        }
+
+
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

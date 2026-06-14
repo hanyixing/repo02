@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NotificationTypeEnum.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.enums</a> &gt; <span class="el_source">NotificationTypeEnum.java</span></div><h1>NotificationTypeEnum.java</h1><pre class="source lang-java linenums">package cn.niter.forum.enums;
+
+<span class="fc" id="L3">public enum NotificationTypeEnum {</span>
+<span class="fc" id="L4">    REPLY_QUESTION(1, &quot;回复了您的问题&quot;),</span>
+<span class="fc" id="L5">    REPLY_COMMENT(2, &quot;回复了您的评论&quot;),</span>
+<span class="fc" id="L6">    REPLY_SUB_COMMENT(21, &quot;评论了您的回复&quot;),</span>
+<span class="fc" id="L7">    LIKE_QUESTION(3, &quot;收藏了您的问题&quot;),</span>
+<span class="fc" id="L8">    LIKE_COMMENT(4, &quot;点赞了您的回复&quot;),</span>
+<span class="fc" id="L9">    LIKE_SUB_COMMENT(5, &quot;点赞了您的评论&quot;),</span>
+<span class="fc" id="L10">    REPLY_TALK(11, &quot;回复了您的说说&quot;),</span>
+<span class="fc" id="L11">    REPLY_TALK_COMMENT(12, &quot;回复了您的评论&quot;),</span>
+<span class="fc" id="L12">    LIKE_TALK(14, &quot;点赞了您的说说&quot;),</span>
+<span class="fc" id="L13">    LIKE_TALK_COMMENT(15, &quot;点赞了您的评论&quot;);</span>
+    private int type;
+    private String name;
+
+
+    public int getType() {
+<span class="fc" id="L19">        return type;</span>
+    }
+
+    public String getName() {
+<span class="nc" id="L23">        return name;</span>
+    }
+
+<span class="fc" id="L26">    NotificationTypeEnum(int status, String name) {</span>
+<span class="fc" id="L27">        this.type = status;</span>
+<span class="fc" id="L28">        this.name = name;</span>
+<span class="fc" id="L29">    }</span>
+
+    public static String nameOfType(int type) {
+<span class="nc bnc" id="L32" title="All 2 branches missed.">        for (NotificationTypeEnum notificationTypeEnum : NotificationTypeEnum.values()) {</span>
+<span class="nc bnc" id="L33" title="All 2 branches missed.">            if (notificationTypeEnum.getType() == type) {</span>
+<span class="nc" id="L34">                return notificationTypeEnum.getName();</span>
+            }
+        }
+<span class="nc" id="L37">        return &quot;&quot;;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

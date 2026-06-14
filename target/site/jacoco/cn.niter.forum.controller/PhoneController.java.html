@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>PhoneController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.controller</a> &gt; <span class="el_source">PhoneController.java</span></div><h1>PhoneController.java</h1><pre class="source lang-java linenums">package cn.niter.forum.controller;
+
+import cn.niter.forum.cache.IpLimitCache;
+import cn.niter.forum.dto.ResultDTO;
+import cn.niter.forum.dto.UserDTO;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.provider.JiGuangProvider;
+import cn.niter.forum.service.UserService;
+import cn.niter.forum.util.CookieUtils;
+import com.alibaba.fastjson.JSONObject;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import javax.servlet.http.Cookie;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+
+/**
+ * @author wadao
+ * @version 2.0
+ * @date 2020/5/1 15:17
+ * @site niter.cn
+ */
+
+@Controller
+<span class="nc" id="L32">public class PhoneController {</span>
+
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private IpLimitCache ipLimitCache;
+    @Autowired
+    private CookieUtils cookieUtils;
+
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/phone/getPhoneCode&quot;, method = RequestMethod.POST)
+    public Object getPhoneCode(@RequestParam(&quot;phone&quot;) String phone,
+                               @RequestParam(&quot;ip&quot;) String ip,
+                               @RequestParam(&quot;token&quot;) String token){
+
+<span class="nc bnc" id="L48" title="All 4 branches missed.">        if((!token.equals(ipLimitCache.getInterval(ip)))||ipLimitCache.showIpScores(ip)&gt;=100){</span>
+<span class="nc" id="L49">            ipLimitCache.addIpScores(ip,20);</span>
+<span class="nc" id="L50">            return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+        }
+<span class="nc" id="L52">        ipLimitCache.addIpScores(ip,10);</span>
+        // TODO 自动生成的方法存根
+        try {
+<span class="nc" id="L55">            String jsonString = JiGuangProvider.testSendSMSCode(phone);</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">            if(&quot;&quot;.equals(jsonString))</span>
+<span class="nc" id="L57">                return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+<span class="nc" id="L58">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+<span class="nc" id="L59">            String msg_id = obj.getString(&quot;msg_id&quot;);</span>
+<span class="nc bnc" id="L60" title="All 2 branches missed.">            if(msg_id!=null)</span>
+<span class="nc" id="L61">                return ResultDTO.okOf(msg_id);</span>
+<span class="nc" id="L62">            String error = obj.getString(&quot;error&quot;);</span>
+<span class="nc bnc" id="L63" title="All 2 branches missed.">            if(error!=null){</span>
+<span class="nc" id="L64">                JSONObject subObj = JSONObject.parseObject(error);</span>
+<span class="nc" id="L65">                String message = obj.getString(&quot;message&quot;);</span>
+<span class="nc" id="L66">                return ResultDTO.errorOf(message);</span>
+            }
+<span class="nc" id="L68">        } catch (Exception e) {</span>
+            // TODO 自动生成的 catch 块
+<span class="nc" id="L70">            e.printStackTrace();</span>
+<span class="nc" id="L71">            System.out.println(e.getMessage());</span>
+
+<span class="nc" id="L73">        }</span>
+<span class="nc" id="L74">        return ResultDTO.errorOf(CustomizeErrorCode.SEND_PHONE_FAILED);</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/phone/ValidCode&quot;, method = RequestMethod.POST)
+    public Object validCode(@RequestParam(&quot;msg_id&quot;) String msg_id,
+                            @RequestParam(&quot;code&quot;) String code,
+                            @RequestParam(&quot;phone&quot;) String phone,
+                            @RequestParam(&quot;state&quot;) String state,
+                            @RequestParam(name = &quot;password&quot;, required = false) String password,
+                            HttpServletRequest request,
+                            HttpServletResponse response){
+        //  System.out.println(&quot;mail:&quot;+mail);
+        // TODO 自动生成的方法存根
+        try {
+<span class="nc" id="L89">            String jsonString = JiGuangProvider.testSendValidSMSCode(msg_id,code);</span>
+<span class="nc bnc" id="L90" title="All 2 branches missed.">            if(&quot;&quot;.equals(jsonString))</span>
+<span class="nc" id="L91">                return ResultDTO.errorOf(CustomizeErrorCode.PHONE_CODE_ERROR);</span>
+<span class="nc" id="L92">            JSONObject obj = JSONObject.parseObject(jsonString);</span>
+         //   String is_valid = obj.getString(&quot;is_valid&quot;);
+<span class="nc" id="L94">            Boolean is_valid = obj.getBoolean(&quot;is_valid&quot;);</span>
+<span class="nc bnc" id="L95" title="All 2 branches missed.">            if(is_valid){</span>
+<span class="nc bnc" id="L96" title="All 2 branches missed.">                if(&quot;1&quot;.equals(state)){//绑定</span>
+<span class="nc" id="L97">                UserDTO user = (UserDTO) request.getAttribute(&quot;loginUser&quot;);</span>
+<span class="nc" id="L98">                Long id = user.getId();</span>
+<span class="nc" id="L99">                return userService.updateUserPhoneById(id,phone);</span>
+                }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">                if(&quot;2&quot;.equals(state)){//注册、登录</span>
+<span class="nc" id="L102">                    ResultDTO resultDTO = (ResultDTO)userService.registerOrLoginWithPhone(phone,password);</span>
+<span class="nc bnc" id="L103" title="All 2 branches missed.">                    if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L104">                        Cookie cookie = cookieUtils.getCookie(&quot;token&quot;,resultDTO.getMessage(),86400*3);</span>
+<span class="nc" id="L105">                        response.addCookie(cookie);</span>
+                    }
+<span class="nc" id="L107">                    return resultDTO;</span>
+                }
+
+            }
+         else{
+<span class="nc" id="L112">              String error = obj.getString(&quot;error&quot;);</span>
+<span class="nc" id="L113">                JSONObject subObj = JSONObject.parseObject(error);</span>
+<span class="nc" id="L114">                String message = obj.getString(&quot;message&quot;);</span>
+<span class="nc" id="L115">                return ResultDTO.errorOf(message);</span>
+            }
+<span class="nc" id="L117">        } catch (Exception e) {</span>
+            // TODO 自动生成的 catch 块
+<span class="nc" id="L119">            e.printStackTrace();</span>
+<span class="nc" id="L120">            System.out.println(e.getMessage());</span>
+
+<span class="nc" id="L122">        }</span>
+<span class="nc" id="L123">        return ResultDTO.errorOf(CustomizeErrorCode.PHONE_CODE_ERROR);</span>
+    }
+
+    @ResponseBody//@ResponseBody返回json格式的数据
+    @RequestMapping(value = &quot;/api/phone/loginTokenVerify&quot;, method = RequestMethod.POST)
+    public Object loginTokenVerify(@RequestParam(&quot;loginToken&quot;) String loginToken,
+                            HttpServletRequest request,
+                            HttpServletResponse response){
+        //  System.out.println(&quot;mail:&quot;+mail);
+        // TODO 自动生成的方法存根
+<span class="nc" id="L133">        LoginTokenVerifyDto ltvd = new LoginTokenVerifyDto(loginToken,&quot;0&quot;);</span>
+<span class="nc" id="L134">        ResultDTO resultDTO = (ResultDTO)JiGuangProvider.loginTokenVerify(ltvd);</span>
+<span class="nc bnc" id="L135" title="All 2 branches missed.">        if(200==resultDTO.getCode()){</span>
+<span class="nc" id="L136">            resultDTO = (ResultDTO)userService.registerOrLoginWithPhone(resultDTO.getMessage(),null);</span>
+        }
+<span class="nc" id="L138">        return resultDTO;</span>
+        //return ResultDTO.errorOf(CustomizeErrorCode.PHONE_CODE_ERROR);
+    }
+
+<span class="nc bnc" id="L142" title="All 22 branches missed.">    @Data</span>
+<span class="nc" id="L143">    @AllArgsConstructor//有参构造</span>
+    class LoginTokenVerifyDto{
+<span class="nc" id="L145">        String loginToken;</span>
+<span class="nc" id="L146">        String exID;</span>
+    }
+
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>

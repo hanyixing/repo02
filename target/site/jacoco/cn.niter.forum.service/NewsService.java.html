@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="zh"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>NewsService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">NiterForum</a> &gt; <a href="index.source.html" class="el_package">cn.niter.forum.service</a> &gt; <span class="el_source">NewsService.java</span></div><h1>NewsService.java</h1><pre class="source lang-java linenums">package cn.niter.forum.service;
+
+import cn.niter.forum.dto.*;
+import cn.niter.forum.enums.NewsColumnEnum;
+import cn.niter.forum.enums.SortEnum;
+import cn.niter.forum.exception.CustomizeErrorCode;
+import cn.niter.forum.exception.CustomizeException;
+import cn.niter.forum.mapper.NewsExtMapper;
+import cn.niter.forum.mapper.NewsMapper;
+import cn.niter.forum.model.*;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+
+
+@Service
+<span class="nc" id="L25">public class NewsService {</span>
+
+    @Autowired
+    private NewsMapper newsMapper;
+    @Autowired
+    private NewsExtMapper newsExtMapper;
+
+
+    public NewsDTO getById(Long id) {
+<span class="nc" id="L34">        News news = newsMapper.selectByPrimaryKey(id);</span>
+<span class="nc bnc" id="L35" title="All 2 branches missed.">        if (news == null) {</span>
+<span class="nc" id="L36">            throw new CustomizeException(CustomizeErrorCode.NEWS_NOT_FOUND);</span>
+        }
+<span class="nc" id="L38">        NewsDTO newsDTO = new NewsDTO();</span>
+<span class="nc" id="L39">        BeanUtils.copyProperties(news, newsDTO);</span>
+<span class="nc" id="L40">        newsDTO.setColumnStr(NewsColumnEnum.codeToName(news.getColumn2()));</span>
+      //  questionDTO.setUser(userDTO);
+      //  questionDTO.setUserAccount(userAccount);
+<span class="nc" id="L43">        return newsDTO;</span>
+    }
+
+    public void incView(Long id) {
+<span class="nc" id="L47">        News news = new News();</span>
+<span class="nc" id="L48">        news.setNewsId(id);</span>
+<span class="nc" id="L49">        news.setViewCount(1);</span>
+<span class="nc" id="L50">        newsExtMapper.incView(news);</span>
+
+<span class="nc" id="L52">    }</span>
+
+    public PaginationDTO listAllNews(String search, String tag, String sort, Integer page, Integer size, Integer column2){
+<span class="nc bnc" id="L55" title="All 2 branches missed.">        if (StringUtils.isNotBlank(search)) {</span>
+<span class="nc" id="L56">            String[] tags = StringUtils.split(search, &quot; &quot;);</span>
+<span class="nc" id="L57">            search = Arrays</span>
+<span class="nc" id="L58">                    .stream(tags)</span>
+<span class="nc" id="L59">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L60">                    .map(t -&gt; t.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;))</span>
+<span class="nc" id="L61">                    .filter(StringUtils::isNotBlank)</span>
+<span class="nc" id="L62">                    .collect(Collectors.joining(&quot;|&quot;));</span>
+        }
+        //
+        Integer totalPage;
+<span class="nc" id="L66">        NewsQueryDTO newsQueryDTO = new NewsQueryDTO();</span>
+<span class="nc" id="L67">        newsQueryDTO.setSearch(search);</span>
+<span class="nc bnc" id="L68" title="All 2 branches missed.">        if(column2!=null) newsQueryDTO.setColumn2(column2);</span>
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        if(StringUtils.isNotBlank(tag)){</span>
+<span class="nc" id="L70">            tag = tag.replace(&quot;+&quot;, &quot;&quot;).replace(&quot;*&quot;, &quot;&quot;).replace(&quot;?&quot;, &quot;&quot;);</span>
+<span class="nc" id="L71">            newsQueryDTO.setTag(tag);</span>
+        }
+
+        //  ColumnEnum columnEnum = ColumnEnum.
+
+<span class="nc bnc" id="L76" title="All 2 branches missed.">        for (SortEnum sortEnum : SortEnum.values()) {</span>
+<span class="nc bnc" id="L77" title="All 2 branches missed.">            if (sortEnum.name().toLowerCase(Locale.ENGLISH).equals(sort)) {</span>
+<span class="nc" id="L78">                newsQueryDTO.setSort(sort);</span>
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT7) {</span>
+<span class="nc" id="L81">                    newsQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 7);</span>
+                }
+<span class="nc bnc" id="L83" title="All 2 branches missed.">                if (sortEnum == SortEnum.HOT30) {</span>
+<span class="nc" id="L84">                    newsQueryDTO.setTime(System.currentTimeMillis() - 1000L * 60 * 60 * 24 * 30);</span>
+                }
+                break;
+            }
+        }
+
+
+<span class="nc" id="L91">        Integer totalCount = newsExtMapper.countBySearch(newsQueryDTO);</span>
+        //System.out.println(&quot;totalCount:&quot;+totalCount);
+<span class="nc bnc" id="L93" title="All 2 branches missed.">        if (totalCount % size == 0) {</span>
+<span class="nc" id="L94">            totalPage = totalCount / size;</span>
+        } else {
+<span class="nc" id="L96">            totalPage = totalCount / size + 1;</span>
+        }
+<span class="nc bnc" id="L98" title="All 2 branches missed.">        if (page &lt; 1) {</span>
+<span class="nc" id="L99">            page = 1;</span>
+        }
+<span class="nc bnc" id="L101" title="All 2 branches missed.">        if (page &gt; totalPage) {</span>
+<span class="nc" id="L102">            page = totalPage;</span>
+        }
+
+<span class="nc bnc" id="L105" title="All 2 branches missed.">        Integer offset = page &lt; 1 ? 0 : size * (page - 1);</span>
+<span class="nc" id="L106">        newsQueryDTO.setSize(size);</span>
+<span class="nc" id="L107">        newsQueryDTO.setOffset(offset);</span>
+<span class="nc" id="L108">        List&lt;News&gt; newsList = newsExtMapper.selectBySearch(newsQueryDTO);</span>
+<span class="nc" id="L109">        List&lt;NewsDTO&gt; newsDTOs = new ArrayList&lt;&gt;();</span>
+        NewsDTO newsDTO;
+<span class="nc bnc" id="L111" title="All 2 branches missed.">        for (News news : newsList) {</span>
+<span class="nc" id="L112">            newsDTO = new NewsDTO();</span>
+<span class="nc" id="L113">            BeanUtils.copyProperties(news,newsDTO);</span>
+<span class="nc" id="L114">            newsDTO.setColumnStr(NewsColumnEnum.codeToName(newsDTO.getColumn2()));</span>
+<span class="nc" id="L115">            newsDTOs.add(newsDTO);</span>
+<span class="nc" id="L116">            newsDTO=null;</span>
+<span class="nc" id="L117">        }</span>
+        //List&lt;NewsDTO&gt; questionDTOList = new ArrayList&lt;&gt;();
+<span class="nc" id="L119">        PaginationDTO paginationDTO = new PaginationDTO();</span>
+<span class="nc" id="L120">        paginationDTO.setData(newsDTOs);</span>
+
+
+<span class="nc" id="L123">        paginationDTO.setPagination(totalPage,page);</span>
+<span class="nc" id="L124">        return paginationDTO;</span>
+
+    }
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.7.202105040129</span></div></body></html>
