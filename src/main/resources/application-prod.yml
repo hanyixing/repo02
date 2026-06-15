@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# Production profile.
+# Every credential / endpoint is injected from environment variables (see
+# .env.example and docker-compose.yml). Nothing sensitive is committed here.
+#
+# SSL is DISABLED by default so a freshly started container serves plain HTTP
+# on ${SERVER_PORT} (8080). On a real host, enable HTTPS by setting:
+#   SSL_ENABLED=true
+#   SERVER_PORT=443
+#   SERVER_HTTP_PORT=80          (HttpsConfig redirects 80 -> 443)
+#   SSL_KEY_STORE / SSL_KEY_STORE_PASSWORD / SSL_KEY_STORE_TYPE
+# HttpsConfig only activates when server.ssl.enabled=true.
+# ---------------------------------------------------------------------------
+server:
+  port: ${SERVER_PORT:8080}
+  custom:
+    httpPort: ${SERVER_HTTP_PORT:80}
+  ssl:
+    enabled: ${SSL_ENABLED:false}
+    key-store: ${SSL_KEY_STORE:classpath:niter_cn.jks}
+    key-store-password: ${SSL_KEY_STORE_PASSWORD:}
+    key-store-type: ${SSL_KEY_STORE_TYPE:JKS}
+
+spring:
+  thymeleaf:
+    cache: true
+  datasource:
+    # No defaults on purpose: production must supply real connection settings.
+    url: "${SPRING_DATASOURCE_URL}"
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+
+logging:
+  level:
+    root: info

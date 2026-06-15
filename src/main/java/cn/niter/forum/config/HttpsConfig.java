@@ -7,9 +7,15 @@ import org.apache.tomcat.util.descriptor.web.SecurityConstraint;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.context.annotation.Bean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * HTTP -> HTTPS redirect for production. Only active when {@code server.ssl.enabled=true},
+ * so dev/test and containerised runs serve plain HTTP without requiring the SSL keystore.
+ */
 @Configuration
+@ConditionalOnProperty(name = "server.ssl.enabled", havingValue = "true")
 public class HttpsConfig {
 
     @Value("${server.custom.httpPort}")

@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------------
+# Development profile (default).
+# Plain HTTP on 8080, local MySQL, no SSL (HttpsConfig stays inactive because
+# server.ssl.enabled is not set to true). Override any value with env vars.
+# ---------------------------------------------------------------------------
+server:
+  port: 8080
+
+spring:
+  thymeleaf:
+    # Disable template caching for fast local iteration.
+    cache: false
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/niterforum?useUnicode=true&characterEncoding=utf8&useSSL=false}"
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
+
+logging:
+  level:
+    root: info
+    cn.niter.forum: debug

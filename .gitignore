@@ -1,0 +1,27 @@
+# ---- Build output ----
+target/
+
+# ---- Local env / secrets (never commit) ----
+.env
+*.env
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# ---- Runtime artifacts ----
+*.pid
+logs/
+*.log
+bash.exe.stackdump
+
+# ---- IDE / editor ----
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+*.swp
+.DS_Store

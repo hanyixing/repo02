@@ -1,0 +1,29 @@
+# Keep the Docker build context small and free of secrets / build output.
+target/
+!**/src/main/**/target/
+
+.git/
+.github/
+.gitignore
+
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+logs/
+*.log
+
+# Never ship local secrets / certificates into the image.
+.env
+*.env
+*.jks
+*.keystore
+*.p12
+
+# Local deployment artifacts
+*.pid
+docker-compose.yml
+README*.md

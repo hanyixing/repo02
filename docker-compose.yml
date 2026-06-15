@@ -1,0 +1,64 @@
+# Local / single-host deployment of NiterForum + its MySQL database.
+#
+# Quick start:
+#   cp .env.example .env      # then fill in real credentials
+#   docker compose up -d --build
+#
+# The app runs the "prod" Spring profile and reads every credential from the
+# environment (see .env.example). MySQL data persists in the named volume.
+
+services:
+  mysql:
+    image: mysql:5.7
+    container_name: niterforum-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-niterforum}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD:-root}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - niterforum
+
+  app:
+    build:
+      context: .
+    image: niterforum:latest
+    container_name: niterforum-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # All app-specific secrets (Tencent Cloud, JPush, etc.) are forwarded from
+    # .env into the container by their own names. The file is optional: without
+    # it the app falls back to the placeholder defaults in application.properties
+    # (those features ship disabled via their *.enable=0 flags).
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # Talk to the bundled mysql service over the compose network, not localhost.
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-niterforum}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai"
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-root}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-${MYSQL_ROOT_PASSWORD:-root}}
+      JAVA_OPTS: ${JAVA_OPTS:-}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    networks:
+      - niterforum
+
+volumes:
+  mysql-data:
+
+networks:
+  niterforum:
+    driver: bridge

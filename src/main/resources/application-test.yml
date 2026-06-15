@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# Test / CI profile.
+# Used by the GitHub Actions pipeline (.github/workflows/ci.yml). Points at the
+# CI MySQL service; defaults match the service container so `mvn verify` can run
+# the @SpringBootTest context load without any extra setup. No SSL.
+# ---------------------------------------------------------------------------
+server:
+  port: 8080
+
+spring:
+  thymeleaf:
+    cache: false
+  datasource:
+    url: "${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/niterforum_test?useUnicode=true&characterEncoding=utf8&useSSL=false}"
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:root}
+
+logging:
+  level:
+    root: warn
