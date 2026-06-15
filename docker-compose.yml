@@ -1,0 +1,125 @@
+# ===================================
+# NiterForum - Docker Compose
+# ===================================
+# Usage:
+#   docker-compose up -d          # Start all services
+#   docker-compose --env-file .env up -d   # With environment file
+#   docker-compose down            # Stop all services
+
+version: '3.8'
+
+services:
+  # ===== MySQL Database =====
+  mysql:
+    image: mysql:5.7
+    container_name: niterforum-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${DB_NAME:-niter_forum}
+      MYSQL_USER: ${DB_USERNAME:-niter_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-niter_pass}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/main/resources/niter.sql:/docker-entrypoint-initdb.d/init.sql
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-authentication-plugin=mysql_native_password
+    networks:
+      - niterforum-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # ===== NiterForum Application =====
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: niterforum-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # Spring
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # Database (connect to mysql service)
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-niter_forum}
+      DB_USERNAME: ${DB_USERNAME:-niter_user}
+      DB_PASSWORD: ${DB_PASSWORD:-niter_pass}
+      # Server
+      SERVER_PORT: 8080
+      HTTP_PORT: 80
+      # Site
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+      SITE_TITLE: ${SITE_TITLE:-尼特社区}
+      SITE_BEIAN: ${SITE_BEIAN:-***}
+      # Security
+      JWT_SECRET: ${JWT_SECRET:-n2B69tcq2Uq2paax0y7BTJTgOypSueYOS}
+      PASSWORD_SALT: ${PASSWORD_SALT:-9E02YYxmNlvknahTN4By2US0SZovxohM}
+      # Tencent Cloud
+      QCLOUD_SECRET_ID: ${QCLOUD_SECRET_ID:-***}
+      QCLOUD_SECRET_KEY: ${QCLOUD_SECRET_KEY:-***}
+      QCLOUD_COS_BUCKET_NAME: ${QCLOUD_COS_BUCKET_NAME:-***}
+      QCLOUD_COS_REGION: ${QCLOUD_COS_REGION:-ap-nanjing}
+      QCLOUD_COS_OBJECT_URL: ${QCLOUD_COS_OBJECT_URL:-***}
+      QCLOUD_COS_CI_OBJECT_URL: ${QCLOUD_CI_OBJECT_URL:-***}
+      QCLOUD_SMS_APP_ID: ${QCLOUD_SMS_APP_ID:-1400000000}
+      QCLOUD_SMS_SIGN: ${QCLOUD_SMS_SIGN:-尼特IT}
+      QCLOUD_SMS_TEMP_ID: ${QCLOUD_SMS_TEMP_ID:-200000}
+      QCLOUD_CI_ENABLE: ${QCLOUD_CI_ENABLE:-0}
+      QCLOUD_KEYWORDS_ENABLE: ${QCLOUD_KEYWORDS_ENABLE:-0}
+      # JPush SMS
+      SMS_ENABLE: ${SMS_ENABLE:-0}
+      JIGUANG_DEV_KEY: ${JIGUANG_DEV_KEY:-***}
+      JIGUANG_DEV_SECRET: ${JIGUANG_DEV_SECRET:-***}
+      JIGUANG_SMS_APPKEY: ${JIGUANG_SMS_APPKEY:-***}
+      JIGUANG_SMS_MASTER_SECRET: ${JIGUANG_SMS_MASTER_SECRET:-***}
+      JIGUANG_SMS_TEMP_ID: ${JIGUANG_SMS_TEMP_ID:-123456}
+      # OAuth
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-***}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-***}
+      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-http://localhost/callback}
+      BAIDU_CLIENT_ID: ${BAIDU_CLIENT_ID:-***}
+      BAIDU_CLIENT_SECRET: ${BAIDU_CLIENT_SECRET:-***}
+      BAIDU_REDIRECT_URI: ${BAIDU_REDIRECT_URI:-http://localhost/callbackbaidu}
+      WEIBO_CLIENT_ID: ${WEIBO_CLIENT_ID:-***}
+      WEIBO_CLIENT_SECRET: ${WEIBO_CLIENT_SECRET:-***}
+      WEIBO_REDIRECT_URI: ${WEIBO_REDIRECT_URI:-http://localhost/callbackweibo}
+      QQ_CLIENT_ID: ${QQ_CLIENT_ID:-***}
+      QQ_CLIENT_SECRET: ${QQ_CLIENT_SECRET:-***}
+      QQ_REDIRECT_URI: ${QQ_REDIRECT_URI:-http://localhost/callbackqq}
+      # Mail
+      EXMAIL_ACCOUNT: ${EXMAIL_ACCOUNT:-***}
+      EXMAIL_PASSWORD: ${EXMAIL_PASSWORD:-***}
+      # JVM
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+      - "${APP_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - app_logs:/app/logs
+      - app_uploads:/app/upload
+    networks:
+      - niterforum-network
+
+volumes:
+  mysql_data:
+    driver: local
+  app_logs:
+    driver: local
+  app_uploads:
+    driver: local
+
+networks:
+  niterforum-network:
+    driver: bridge

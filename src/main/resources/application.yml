@@ -1,0 +1,228 @@
+# ===================================
+# NiterForum - Main Configuration
+# ===================================
+# Active profile is set via environment variable SPRING_PROFILES_ACTIVE
+# or via Maven profile: mvn package -Pprod
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:@spring.profiles.active@}
+
+  # ===== Thymeleaf =====
+  thymeleaf:
+    cache: false
+    mode: LEGACYHTML5
+
+  # ===== File Upload =====
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+  # ===== MVC =====
+  mvc:
+    favicon:
+      enabled: false
+
+  # ===== Static Resources =====
+  resources:
+    chain:
+      cache: true
+    cache:
+      period: 604800
+
+# ===== MyBatis =====
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+  type-aliases-package: cn.niter.forum.mapper
+  mapper-locations: classpath:mapper/*.xml
+
+# ===== Server =====
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      timeout: 15552000
+  custom:
+    httpPort: ${HTTP_PORT:80}
+
+# ===== Logging =====
+logging.file: logs/community.log
+logging.level.root: info
+logging.file.max-history: 15
+logging.file.max-size: 100MB
+
+# ===================================
+# Site Configuration
+# ===================================
+site:
+  main:
+    title: ${SITE_TITLE:尼特社区}
+    titleInfo: "${SITE_TITLE_INFO:_尼特社区_Now ITer CN_niter.cn}"
+    domain: ${SITE_DOMAIN:localhost}
+    beian: ${SITE_BEIAN:***}
+    index: 1
+  jwt:
+    secret: ${JWT_SECRET:n2B69tcq2Uq2paax0y7BTJTgOypSueYOS}
+  password:
+    salt: ${PASSWORD_SALT:9E02YYxmNlvknahTN4By2US0SZovxohM}
+  meta:
+    author: 尼特社区,尼特IT,尼特论坛,免费在线交流社区,技术社区,GITHUB开源项目,NITER.CN
+    keywords: it,尼特,尼特社区,java,SpringBoot,Spring,Mybatis,软件老化,软件工程
+    description: 尼特IT旗下尼特社区为IT行业学生、从业者学习交流的网站。分享学习心得，前沿技术
+  info:
+    contactQun: ${CONTACT_QQ:******}
+    contactQunUrl: ${CONTACT_QQ_URL:***}
+  home:
+    title: 尼特IT
+
+# ===================================
+# User Group Configuration
+# ===================================
+user:
+  group:
+    r1: LV1
+    r2: LV2
+    r3: LV3
+    r4: LV4
+    r5: LV5
+    r6: LV6
+    r1.max: 50
+    r2.max: 150
+    r3.max: 300
+    r4.max: 600
+    r5.max: 1500
+    r10: 会员
+    r21: 站长
+    r20: 副站长
+    r19: 管理员
+  score:
+    name: 积分
+  score1:
+    name: 经验
+    priorities: 1
+  score2:
+    name: 贡献
+    priorities: 5
+  score3:
+    name: 尼丸
+    priorities: 0
+
+# ===== Score Configuration =====
+score1.publish.inc: 10
+score2.publish.inc: 2
+score3.publish.inc: 1
+score1.comment.inc: 5
+score2.comment.inc: 0
+score3.comment.inc: 0
+score1.commented.inc: 1
+score2.commented.inc: 1
+score3.commented.inc: 0
+
+# ===================================
+# Third-party Services (via Environment Variables)
+# ===================================
+
+# ===== SMS Switch: 0=off, 1=jiguang, 2=tencent =====
+sms.enable: ${SMS_ENABLE:0}
+
+# ===== JPush SMS =====
+jiguang:
+  devKey: ${JIGUANG_DEV_KEY:***}
+  devSecret: ${JIGUANG_DEV_SECRET:***}
+  sms:
+    appkey: ${JIGUANG_SMS_APPKEY:***}
+    masterSecret: ${JIGUANG_SMS_MASTER_SECRET:***}
+    tempId: ${JIGUANG_SMS_TEMP_ID:123456}
+
+# ===== Tencent Cloud Account =====
+qcloud:
+  secret-id: ${QCLOUD_SECRET_ID:***}
+  secret-key: ${QCLOUD_SECRET_KEY:***}
+  keywords:
+    enable: ${QCLOUD_KEYWORDS_ENABLE:0}
+  ci:
+    enable: ${QCLOUD_CI_ENABLE:0}
+    objecturl: ${QCLOUD_CI_OBJECT_URL:***}
+  cos:
+    bucket-name: ${QCLOUD_COS_BUCKET_NAME:***}
+    region: ${QCLOUD_COS_REGION:ap-nanjing}
+    objecturl: ${QCLOUD_COS_OBJECT_URL:***}
+  sms:
+    appId: ${QCLOUD_SMS_APP_ID:1400000000}
+    sign: ${QCLOUD_SMS_SIGN:尼特IT}
+    tempId: ${QCLOUD_SMS_TEMP_ID:200000}
+
+# ===== OAuth - GitHub =====
+github:
+  client:
+    id: ${GITHUB_CLIENT_ID:***}
+    secret: ${GITHUB_CLIENT_SECRET:***}
+  redirect:
+    uri: ${GITHUB_REDIRECT_URI:http://localhost/callback}
+
+# ===== OAuth - Baidu =====
+baidu:
+  client:
+    id: ${BAIDU_CLIENT_ID:***}
+    secret: ${BAIDU_CLIENT_SECRET:***}
+  redirect:
+    uri: ${BAIDU_REDIRECT_URI:http://localhost/callbackbaidu}
+  site:
+    verification: ${BAIDU_SITE_VERIFICATION:***}
+  union:
+    verify: ${BAIDU_UNION_VERIFY:***}
+
+# ===== OAuth - Weibo =====
+weibo:
+  client:
+    id: ${WEIBO_CLIENT_ID:***}
+    secret: ${WEIBO_CLIENT_SECRET:***}
+  redirect:
+    uri: ${WEIBO_REDIRECT_URI:http://localhost/callbackweibo}
+
+# ===== OAuth - QQ =====
+qq:
+  client:
+    id: ${QQ_CLIENT_ID:***}
+    secret: ${QQ_CLIENT_SECRET:***}
+  redirect:
+    uri: ${QQ_REDIRECT_URI:http://localhost/callbackqq}
+  api:
+    unionId: ${QQ_API_UNION_ID:0}
+
+# ===== News API =====
+ali:
+  showapi:
+    appid: ${ALI_SHOWAPI_APPID:***}
+    sign: ${ALI_SHOWAPI_SIGN:***}
+
+# ===== Vaptcha =====
+vaptcha:
+  vid: ${VAPTCHA_VID:***}
+  key: ${VAPTCHA_KEY:***}
+
+# ===== Tinify PNG Compression =====
+tinify:
+  enable: ${TINIFY_ENABLE:0}
+  key: ${TINIFY_KEY:***}
+  minContentLength: 1024000
+
+# ===== Baidu Cloud Content Censor =====
+baiducloud:
+  censor:
+    enable: ${BAIDU_CENSOR_ENABLE:0}
+    appid: ${BAIDU_CENSOR_APPID:12345678}
+    apikey: ${BAIDU_CENSOR_APIKEY:***}
+    secretkey: ${BAIDU_CENSOR_SECRETKEY:***}
+
+# ===== Sogou =====
+sogou:
+  site:
+    verification: ${SOGOU_SITE_VERIFICATION:***}
+
+# ===== Mail (flat keys as used by @Value in code) =====
+exmail.account: ${EXMAIL_ACCOUNT:***}
+exmail.password: ${EXMAIL_PASSWORD:***}
+exmail.smtp.host: ${EXMAIL_SMTP_HOST:smtp.exmail.qq.com}

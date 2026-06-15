@@ -1,0 +1,58 @@
+# ===== Build output =====
+target/
+
+# ===== IDE files =====
+.idea/
+*.iml
+*.iws
+*.ipr
+.project
+.classpath
+.settings/
+.vscode/
+*.swp
+*.swo
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Log files =====
+logs/
+*.log
+
+# ===== Sensitive configuration (DO NOT commit production secrets) =====
+src/main/resources/application-prod.yml
+src/main/resources/application-local.yml
+src/main/resources/application.properties.original
+
+# ===== SSL certificates =====
+*.jks
+*.p12
+*.pfx
+*.keystore
+
+# ===== Environment files =====
+.env
+.env.*
+!.env.example
+
+# ===== Maven =====
+.mvn/wrapper/maven-wrapper.jar
+bash.exe.stackdump
+
+# ===== Upload files =====
+upload/
+
+# ===== Backup files =====
+backups/
+
+# ===== PID file =====
+.app.pid
+
+# ===== Temporary files =====
+*.tmp
+*.bak
+*.swp
+*~

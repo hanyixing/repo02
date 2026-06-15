@@ -1,0 +1,44 @@
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.iml
+*.iws
+*.ipr
+
+# Build artifacts
+target/
+*.class
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Docs
+README.md
+*.md
+
+# Sensitive files
+.env
+.env.*
+!.env.example
+*.jks
+*.p12
+
+# OS files
+.DS_Store
+Thumbs.db
+bash.exe.stackdump
+
+# Logs
+logs/
+
+# Claude
+.claude/
+
+# Images (not needed in Docker)
+images/

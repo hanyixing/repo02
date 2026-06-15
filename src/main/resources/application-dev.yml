@@ -1,0 +1,48 @@
+# ===================================
+# NiterForum - Development Environment
+# ===================================
+# Usage: --spring.profiles.active=dev
+
+spring:
+  # ===== DataSource =====
+  datasource:
+    url: jdbc:mysql://localhost:3306/niter_forum_dev?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.jdbc.Driver
+    hikari:
+      connection-init-sql: set names utf8mb4
+      minimum-idle: 3
+      maximum-pool-size: 10
+      max-lifetime: 30000
+
+  # ===== Thymeleaf (disable cache for dev) =====
+  thymeleaf:
+    cache: false
+
+  # ===== Devtools =====
+  devtools:
+    restart:
+      enabled: true
+
+# ===== Server =====
+server:
+  port: 8080
+  custom:
+    httpPort: 8080
+
+# ===== Site =====
+site:
+  main:
+    domain: localhost
+    title: 尼特社区(DEV)
+
+# ===== Logging (verbose for dev) =====
+logging:
+  level:
+    root: info
+    cn.niter.forum: debug
+    org.springframework.web: debug
+
+# ===== SSL disabled in dev =====
+# No SSL configuration for development
